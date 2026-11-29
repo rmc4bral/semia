@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Field, Select, Icon, DateRange, dayOf, fmtDay, fmtNum } from './ui.jsx';
+import { Field, Select, Icon, Button, Modal, useToast, DateRange, campanias, dayOf, fmtDay, fmtNum } from './ui.jsx';
+import { statsWorkbook } from './exportStats.js';
 import { variedadesFiltro, PRIOS, prioOf, PrioTag } from './modals.jsx';
 import { siloLot, isSiloLot, lotName, estanciaNombre } from './geo.js';
 
@@ -96,8 +97,44 @@ function Columns({ cols, series, unit = 't', fmt = v => fmtNum(v, 0) }) {
   );
 }
 
-export function StatsScreen({ state, est = 'all', estOpts, onEst, inEst = () => true, onOpenSilo }) {
-  const [rango, setRango] = useState(null), [grano, setGrano] = useState('all');
+/* ---------- Descarga de la planilla Excel: completa o con los filtros, y ciclo opcional ---------- */
+function ExcelModal({ state, me, filtros, resumen, onClose }) {
+  const toast = useToast();
+  const [completa, setCompleta] = useState(true), [ciclo, setCiclo] = useState(null), [fin, setFin] = useState(true);
+  const bajar = () => {
+    try {
+      const { blob, nombre, n } = statsWorkbook(state, { completa, ciclo, finalizadas: fin, filtros, me });
+      if (!n) return toast('No hay silobolsas para esa selección', 'error');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(`Planilla descargada · ${n} silobolsa${n === 1 ? '' : 's'}`, 'ok'); onClose();
+    } catch (e) { toast('No se pudo generar la planilla', 'error'); }
+  };
+  return (
+    <Modal title="Descargar planilla Excel" subtitle="Resumen, detalle de cada silobolsa y movimiento por mes" onClose={onClose}
+      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" icon="download" onClick={bajar}>Descargar Excel</Button></>}>
+      <div className="form-grid">
+        <Field label="Contenido" className="span-2" hint={completa ? 'Todas las silobolsas de la empresa, de todas las secciones y variedades.' : `Lo que estás viendo: ${resumen}.`}>
+          <div className="chips-pick" role="radiogroup" aria-label="Contenido de la planilla">
+            <button type="button" role="radio" aria-checked={completa} className={`pick ${completa ? 'is-on' : ''}`} onClick={() => setCompleta(true)}>Planilla completa</button>
+            <button type="button" role="radio" aria-checked={!completa} className={`pick ${!completa ? 'is-on' : ''}`} onClick={() => setCompleta(false)}>Con los filtros aplicados</button>
+          </div>
+        </Field>
+        <Field label="Ciclo (opcional)" className="span-2" hint="Campaña o período: entran las bolsas embolsadas o despachadas dentro del ciclo.">
+          <DateRange value={ciclo} onChange={setCiclo} presets={campanias(3)} allLabel="Sin ciclo" />
+        </Field>
+        <Field label="Bolsas finalizadas" className="span-2">
+          <button type="button" role="checkbox" aria-checked={fin} className={`check ${fin ? 'is-on' : ''}`} onClick={() => setFin(v => !v)}>
+            <span className="check-box">{fin && <Icon name="check" size={14} />}</span>Incluir las bolsas ya despachadas
+          </button>
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = () => true, onOpenSilo }) {
+  const [rango, setRango] = useState(null), [grano, setGrano] = useState('all'), [excel, setExcel] = useState(false);
   const inRange = iso => { const d = dayOf(iso); return !rango || (d && d >= rango.desde && d <= (rango.hasta || rango.desde)); };
   const base = useMemo(() => state.silos.filter(s => inEst(siloLot(s, state.lots)) && (grano === 'all' || s.grano === grano)), [state.silos, state.lots, inEst, grano]);
   const emb = useMemo(() => base.filter(s => inRange(s.creadoEn)), [base, rango]); // eslint-disable-line
@@ -135,7 +172,7 @@ export function StatsScreen({ state, est = 'all', estOpts, onEst, inEst = () => 
 
   return (
     <div className="screen stats">
-      <div className="screen-head"><div><h1>Estadísticas</h1><p className="muted">Embolsado de {periodo} · {stock.length} en stock · {desp.length} despachada{desp.length === 1 ? '' : 's'}</p></div></div>
+      <div className="screen-head"><div><h1>Estadísticas</h1><p className="muted">Embolsado de {periodo} · {stock.length} en stock · {desp.length} despachada{desp.length === 1 ? '' : 's'}</p></div><Button icon="download" onClick={() => setExcel(true)}>Descargar Excel</Button></div>
       <div className={`filters stats-filters ${estOpts ? 'has-est' : ''}`}>
         {estOpts && <Field label="Sección"><Select value={est} options={estOpts} onChange={onEst} /></Field>}
         <Field label="Período"><DateRange value={rango} onChange={setRango} /></Field>
@@ -205,6 +242,9 @@ export function StatsScreen({ state, est = 'all', estOpts, onEst, inEst = () => 
           ) : <p className="muted st-empty"><Icon name="flag" size={16} /> Marcá bolsas con prioridad alta para armar la cola de salida.</p>}
         </section>
       </div>
+      {excel && <ExcelModal state={state} me={me} onClose={() => setExcel(false)}
+        filtros={{ inEst, est, estNombre: estOpts?.find(o => o.value === est)?.label, grano, rango }}
+        resumen={[est !== 'all' && estOpts ? estOpts.find(o => o.value === est)?.label : 'todas las secciones', grano !== 'all' ? grano : 'todas las variedades', periodo].join(' · ')} />}
     </div>
   );
 }

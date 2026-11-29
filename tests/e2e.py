@@ -407,6 +407,31 @@ with sync_playwright() as p:
     hoy = time.strftime('%d/%m/%y')
     check(hoy in page.inner_text('.stats-filters .date-btn') and hoy in page.inner_text('.screen-head'), f"estadísticas: filtra por fecha ({page.inner_text('.stats-filters .date-btn')})")
     page.click('.stats-filters .date-btn'); page.click('.cal-presets .select-opt:has-text("Todo el período")'); page.wait_for_timeout(300)
+    # planilla Excel: completa y con filtros, con ciclo (campaña) desde el calendario propio
+    import openpyxl, io
+    page.click('.screen-head button:has-text("Descargar Excel")'); page.wait_for_selector('.modal:has-text("Descargar planilla Excel")')
+    with page.expect_download() as dl: page.click('.modal-foot button:has-text("Descargar Excel")')
+    d = dl.value; wb = openpyxl.load_workbook(io.BytesIO(open(d.path(), 'rb').read()))
+    ws = wb['Silobolsas']; ids = [r[0].value for r in ws.iter_rows(min_row=2) if r[0].value and r[0].value != 'Total']
+    check(wb.sheetnames == ['Resumen', 'Silobolsas', 'Por mes'] and d.suggested_filename.startswith('acopia-estadisticas-completa') and len(ids) == len(st), f'excel completo: 3 hojas y {len(ids)} de {len(st)} silobolsas ({d.suggested_filename})')
+    hdr = [c.value for c in ws[1]]
+    check(hdr[:9] == ['ID', 'Sección', 'Lote', 'Variedad', 'Kg', 'Toneladas', 'Humedad (%)', 'Prioridad de salida', 'Estado'] and ws.auto_filter.ref and ws.freeze_panes == 'A2', f'excel: encabezados, filtro y fila fija {hdr[:5]}')
+    fila = next(r for r in ws.iter_rows(min_row=2) if r[0].value == s_['id'])
+    check(isinstance(fila[4].value, (int, float)) and fila[9].is_date and fila[6].value == 14.5, f'excel: kg numérico, fecha de embolsado y humedad ({fila[4].value}, {fila[9].value}, {fila[6].value})')
+    rs = wb['Resumen']; vals = {r[0].value: r[1].value for r in rs.iter_rows() if r[0].value}
+    check(vals.get('Silobolsas en stock') == len(vivos) and 'Planilla completa' in str(vals.get('Contenido')), f"excel: resumen ({vals.get('Silobolsas en stock')})")
+    page.locator('.stats-filters .field:has(.field-label:text-is("Variedad")) .select').click(); page.click('.select-opt:has-text("Maíz")'); page.wait_for_timeout(300)
+    page.click('.screen-head button:has-text("Descargar Excel")'); page.wait_for_selector('.modal')
+    page.click('.modal .pick:has-text("Con los filtros aplicados")')
+    check('Maíz' in page.inner_text('.modal'), 'excel: muestra los filtros que se aplican')
+    page.click('.modal .date-btn'); page.wait_for_selector('.cal-range')
+    camp = page.locator('.cal-presets .select-opt').nth(1).inner_text(); page.locator('.cal-presets .select-opt').nth(1).click()
+    with page.expect_download() as dl: page.click('.modal-foot button:has-text("Descargar Excel")')
+    d = dl.value; wb2 = openpyxl.load_workbook(io.BytesIO(open(d.path(), 'rb').read())); w2 = wb2['Silobolsas']
+    gr = [r[3].value for r in w2.iter_rows(min_row=2) if r[0].value and r[0].value != 'Total']
+    c2 = {r[0].value: r[1].value for r in wb2['Resumen'].iter_rows() if r[0].value}
+    check('filtrada' in d.suggested_filename and gr and all(g == 'Maíz' for g in gr) and camp.startswith('Campaña') and 'al' in str(c2.get('Ciclo')), f"excel con filtros y ciclo: {len(gr)} de Maíz · {camp} · {c2.get('Ciclo')}")
+    page.locator('.stats-filters .field:has(.field-label:text-is("Variedad")) .select').click(); page.click('.select-opt:has-text("Todas")'); page.wait_for_timeout(200)
     layout_checks(page, 'estadísticas')
     # Despacho: inicio de extracción y finalización desde cada línea del listado de silos
     page.click('.nav button:has-text("Silos")'); page.wait_for_selector('.silo-line')

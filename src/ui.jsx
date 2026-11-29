@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 /* ---------- Íconos (trazo 1.75, 24×24) ---------- */
 const P = {
   map: 'M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11v13.5',
+  home: 'M3.5 10.5 12 3.5l8.5 7M5.5 9v10.5a1 1 0 0 0 1 1h3.5V15a2 2 0 0 1 4 0v5.5h3.5a1 1 0 0 0 1-1V9',
   sat: 'M4.5 13.5 10.5 7.5m-6 6 3 3m-3-3 1.5-1.5m4.5-4.5 3 3m-3-3L12 6m1.5 4.5-6 6m6-6 1.5-1.5m-7.5 7.5L6 18m10.5-6a4.5 4.5 0 0 1-4.5 4.5m7.5-4.5A7.5 7.5 0 0 1 12 19.5',
   cube: 'M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v0M4 7.5l8 4.5 8-4.5M12 12v9',
   // silobolsa: boca en arco al frente y cuerpo largo y bajo apoyado en el suelo
@@ -304,15 +305,21 @@ export function DateField({ value, onChange, placeholder = 'Elegir fecha', min, 
 }
 
 // período con accesos rápidos; {desde, hasta} en AAAA-MM-DD, vacío = todo el período
-export function DateRange({ value, onChange }) {
+// campañas agrícolas (julio a junio): la actual y las dos anteriores
+export function campanias(n = 3) {
+  const d = new Date(), y0 = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+  return Array.from({ length: n }, (_, i) => { const y = y0 - i; return [`Campaña ${y}/${String(y + 1).slice(2)}`, `${y}-07-01`, `${y + 1}-06-30`]; });
+}
+
+export function DateRange({ value, onChange, presets: custom, allLabel = 'Todo el período' }) {
   const p = usePopover();
   const [tmp, setTmp] = useState(null);
   const t = isoDay(new Date());
-  const presets = [
+  const presets = custom ? [[allLabel, null, null], ...custom] : [
     ['Todo el período', null, null], ['Últimos 7 días', addDays(t, -6), t], ['Últimos 30 días', addDays(t, -29), t],
     ['Este mes', t.slice(0, 8) + '01', t], ['Últimos 90 días', addDays(t, -89), t], ['Este año', t.slice(0, 4) + '-01-01', t],
   ];
-  const label = value?.desde ? (value.hasta && value.hasta !== value.desde ? `${fmtDay(value.desde)} – ${fmtDay(value.hasta)}` : fmtDay(value.desde)) : 'Todo el período';
+  const label = value?.desde ? (value.hasta && value.hasta !== value.desde ? `${fmtDay(value.desde)} – ${fmtDay(value.hasta)}` : fmtDay(value.desde)) : allLabel;
   const cur = presets.find(([, a, b]) => (a || null) === (value?.desde || null) && (b || null) === (value?.hasta || null));
   const pick = d => {
     if (!tmp || tmp.hasta) return setTmp({ desde: d, hasta: null });

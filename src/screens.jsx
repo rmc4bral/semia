@@ -325,7 +325,7 @@ export function ProfileScreen({ me, store, onState, onMe, theme, setTheme, onLog
         {isAdmin && onGo && (
           <div className="set-links only-mobile">
             <button type="button" className="set-link" onClick={() => onGo('usuarios')}><Icon name="users" size={18} /><span><b>Usuarios</b><small>Altas, roles y contactos</small></span><Icon name="chev" size={16} className="set-link-go" /></button>
-            <button type="button" className="set-link" onClick={() => onGo('mapas')}><Icon name="layers" size={18} /><span><b>Mapas</b><small>Mapas propios e imágenes sobre el satélite</small></span><Icon name="chev" size={16} className="set-link-go" /></button>
+            <button type="button" className="set-link" onClick={() => onGo('mapas')}><Icon name="map" size={18} /><span><b>Mapas</b><small>Mapas propios e imágenes sobre el satélite</small></span><Icon name="chev" size={16} className="set-link-go" /></button>
             <button type="button" className="set-link" onClick={() => onGo('ajustes')}><Icon name="gear" size={18} /><span><b>Ajustes</b><small>Empresa, secciones, lotes y datos</small></span><Icon name="chev" size={16} className="set-link-go" /></button>
           </div>
         )}

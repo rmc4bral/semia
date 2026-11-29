@@ -460,11 +460,11 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   // El supervisor solo ve Mapa, Silos, + y Lotes (y su cuenta para cambiar de sección o salir)
   // Administrador: Usuarios, Ajustes y Perfil en el menú lateral; en el celular se llega desde el avatar (Perfil)
   const tabs = isAdmin ? [
-    { k: 'mapa', label: 'Inicio', icon: 'map' }, { k: 'silos', label: 'Silos', icon: 'silo' },
-    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'mapas', label: 'Mapas', icon: 'layers', desk: true },
+    { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
+    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'mapas', label: 'Mapas', icon: 'map', desk: true },
     { k: 'usuarios', label: 'Usuarios', icon: 'users', desk: true }, { k: 'ajustes', label: 'Ajustes', icon: 'gear', desk: true }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
   ] : [
-    { k: 'mapa', label: 'Inicio', icon: 'map' }, { k: 'silos', label: 'Silos', icon: 'silo' },
+    { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
     { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'perfil', label: 'Perfil', icon: 'user' },
   ];
   // menús que el rol no puede ver vuelven a Inicio
@@ -569,7 +569,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
           </div>
         )}
         {tab === 'silos' && <SilosScreen state={state} onOpenSilo={showCard} onDespacho={setDesp} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
-        {tab === 'estadisticas' && <StatsScreen state={state} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
+        {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
         {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'mapas' && <MapsScreen state={state} me={me} job={mapJob} onPick={startMapJob} onCancel={cancelMapJob} onSend={sendMapJob}
           onJobChange={patch => setMapJob(j => (j ? { ...j, ...patch } : j))}

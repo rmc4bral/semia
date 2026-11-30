@@ -1,46 +1,46 @@
 {
  "01-inicio": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": [
    [
-    49.15,
-    94.17
+    49.74,
+    94.23
    ]
   ]
  },
  "02-lote": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": [
    [
-    17.18,
-    77.92
+    17.59,
+    75.66
    ]
   ]
  },
  "03-cabecera": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": [
    [
     50.0,
-    77.29
+    74.91
    ]
   ]
  },
  "04-cola": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": [
    [
     50.0,
-    71.27
+    68.88
    ]
   ]
  },
  "05-kilos": {
-  "sb": "#97a99a",
+  "sb": "#9caa9c",
   "ink": "#16301F",
   "taps": [
    [
@@ -50,107 +50,107 @@
   ]
  },
  "06-ficha": {
-  "sb": "#99ab9c",
+  "sb": "#9caa9c",
   "ink": "#16301F",
   "taps": [
    [
-    81.41,
+    81.15,
     95.61
    ]
   ]
  },
  "07-guardada": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "08-cercanas": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": [
    [
     50.0,
-    70.25
+    68.08
    ]
   ]
  },
  "09-nav-00": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-01": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-02": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-03": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-04": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-05": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-06": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-07": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-08": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-09": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-10": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "09-nav-11": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "10-llegaste": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "11-silos": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "12-lotes": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  },
  "13-estadisticas": {
-  "sb": "#eaf7e8",
+  "sb": "#dce5d8",
   "ink": "#16301F",
   "taps": []
  }

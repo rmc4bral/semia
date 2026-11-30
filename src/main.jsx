@@ -12,6 +12,7 @@ import SatMap from './SatMap.jsx';
 import { SiloModal, LotModal, EditMapModal, SiloCard, DespachoModal, prioLabel, splitName, ESTADOS, estadoOf } from './modals.jsx';
 import { meters, bearing, dirName, nearestSilos, nearestOnSeg, siloLL, fmtDist, trailLength, greeting } from './nav.js';
 import { StatsScreen } from './stats.jsx';
+import { PrintScreen } from './print.jsx';
 import { Kpis, LotPanel, RecentPanel, SilosScreen, LotsScreen, SettingsScreen, MapsScreen, ProfileScreen, UsersScreen } from './screens.jsx';
 
 const pref = {
@@ -21,7 +22,7 @@ const pref = {
 
 /* ---------- Rutas: /login y /dashboard/<menú> (en file:// no hay rutas) ---------- */
 const ROUTED = location.protocol !== 'file:';
-const TAB_PATH = { mapa: 'inicio', silos: 'silos', estadisticas: 'estadisticas', lotes: 'lotes', mapas: 'mapas', usuarios: 'usuarios', ajustes: 'ajustes', perfil: 'perfil' };
+const TAB_PATH = { mapa: 'inicio', silos: 'silos', imprimir: 'imprimir', estadisticas: 'estadisticas', lotes: 'lotes', mapas: 'mapas', usuarios: 'usuarios', ajustes: 'ajustes', perfil: 'perfil' };
 const PATH_TAB = Object.fromEntries(Object.entries(TAB_PATH).map(([k, v]) => [v, k]));
 const tabFromPath = () => { const m = location.pathname.match(/^\/dashboard\/([a-z]+)/); return (m && PATH_TAB[m[1]]) || 'mapa'; };
 function go(path, replace = false) {
@@ -470,7 +471,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   // menús que el rol no puede ver vuelven a Inicio
   useEffect(() => { if (!isAdmin && ['usuarios', 'ajustes', 'mapas', 'estadisticas'].includes(tab)) setTab('mapa'); }, [tab, isAdmin]); // eslint-disable-line
   // pestaña del navegador: solo «Acopia · menú activo»
-  const tabLabel = (tabs.find(t => t.k === tab) || {}).label;
+  const tabLabel = tab === 'imprimir' ? 'Imprimir' : (tabs.find(t => t.k === tab) || {}).label;
   useEffect(() => { document.title = tabLabel ? `Acopia · ${tabLabel}` : 'Acopia'; }, [tabLabel]);
   function goTab(k) { setTab(k); setPick(null); if (k !== 'mapa') { setShape(null); setMapEdit(null); setCap(null); } }
   const lot = lots.find(l => l.id === selLot);
@@ -492,7 +493,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         {tabs.map((t, i) => (
           <React.Fragment key={t.k}>
             {i === 2 && <button type="button" className="nav-add" onClick={() => onAdd()} aria-label="Nueva silobolsa"><i><Icon name="plus" size={30} strokeWidth="3" /></i><span>Nueva silobolsa</span></button>}
-            <button type="button" className={`nav-item ${tab === t.k ? 'is-on' : ''} ${t.desk ? 'nav-desk' : ''}`} onClick={() => goTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}>
+            <button type="button" className={`nav-item ${tab === t.k || (tab === 'imprimir' && t.k === 'silos') ? 'is-on' : ''} ${t.desk ? 'nav-desk' : ''}`} onClick={() => goTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}>
               <Icon name={t.icon} size={21} /><span>{t.label}</span>
               {t.k === 'mapas' && mapJob && (mapJob.stage === 'convert' || mapJob.stage === 'upload') && <i className="nav-pct">{Math.round(mapJob.pct)}%</i>}
             </button>
@@ -568,7 +569,8 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
             </div>
           </div>
         )}
-        {tab === 'silos' && <SilosScreen state={state} onOpenSilo={showCard} onDespacho={setDesp} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
+        {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} inEst={inEst} onBack={() => setTab('silos')} />}
+        {tab === 'silos' && <SilosScreen state={state} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
         {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'mapas' && <MapsScreen state={state} me={me} job={mapJob} onPick={startMapJob} onCancel={cancelMapJob} onSend={sendMapJob}

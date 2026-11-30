@@ -135,7 +135,7 @@ const ORDEN_OPTS = [{ value: 'prio', label: 'Prioridad', meta: 'Alta primero, lu
 const EST_OPTS = [{ value: 'vivas', label: 'Activas', meta: 'Incluye en extracción' }, { value: 'ext', label: 'En extracción' }, { value: 'fin', label: 'Finalizadas' }, { value: 'all', label: 'Todas' }];
 const EST_OK = { vivas: e => e !== 'fin', ext: e => e === 'ext', fin: e => e === 'fin', all: () => true };
 
-export function SilosScreen({ state, onOpenSilo, onDespacho, onExportCsv, onExportKml, est = 'all', estOpts, onEst, inEst = () => true }) {
+export function SilosScreen({ state, onOpenSilo, onDespacho, onPrint, onExportCsv, onExportKml, est = 'all', estOpts, onEst, inEst = () => true }) {
   const [q, setQ] = useState(''), [lote, setLote] = useState('all'), [grano, setGrano] = useState('all'), [hum, setHum] = useState('all'), [prio, setPrio] = useState('all'), [orden, setOrden] = useState('prio'), [estado, setEstado] = useState('vivas');
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -150,7 +150,7 @@ export function SilosScreen({ state, onOpenSilo, onDespacho, onExportCsv, onExpo
     <div className="screen">
       <div className="screen-head">
         <div><h1>Silobolsas</h1><p className="muted">{list.length} de {nEst} {estado === 'fin' ? 'finalizadas' : estado === 'all' ? 'en total' : estado === 'ext' ? 'en extracción' : 'activas'} · {fmtTon(sumKg(list))}{estado === 'vivas' && nFin ? ` · ${nFin} finalizada${nFin === 1 ? '' : 's'}` : ''}</p></div>
-        {(onExportKml || onExportCsv) && <div className="row gap-s">{onExportKml && <Button icon="download" onClick={onExportKml}>KML</Button>}{onExportCsv && <Button icon="download" onClick={onExportCsv}>CSV</Button>}</div>}
+        {(onPrint || onExportKml || onExportCsv) && <div className="row gap-s">{onPrint && <Button icon="map" onClick={onPrint}>Imprimir posición</Button>}{onExportKml && <Button icon="download" onClick={onExportKml}>KML</Button>}{onExportCsv && <Button icon="download" onClick={onExportCsv}>CSV</Button>}</div>}
       </div>
       <div className={`filters ${estOpts ? 'has-est' : ''}`}>
         {estOpts && <Field label="Sección"><Select value={est} options={estOpts} onChange={v => { onEst(v); setLote('all'); }} /></Field>}

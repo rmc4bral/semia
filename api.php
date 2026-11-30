@@ -440,11 +440,12 @@ switch ($action) {
     if ($ini && $fin && $fin < $ini) fail('La finalización no puede ser anterior al inicio');
     $hoy = date('Y-m-d', time() + 86400);
     if (($ini && $ini > $hoy) || ($fin && $fin > $hoy)) fail('Las fechas no pueden ser futuras');
-    $state = withData(function (&$d) use ($id, $ini, $fin, $me) {
+    $state = withData(function (&$d) use ($id, $ini, $fin, $me, $b) {
       foreach ($d['silos'] as &$s) if ($s['id'] === $id) {
         $emb = substr((string)($s['creadoEn'] ?? ''), 0, 10);
         if ($ini && $emb && $ini < date('Y-m-d', strtotime("$emb -1 day"))) fail('El inicio no puede ser anterior al embolsado (' . date('d/m/Y', strtotime($emb)) . ')');
         $s['inicio'] = $ini; $s['fin'] = $fin; $s['despachoPor'] = $me['user']; $s['despachoEn'] = gmdate('c');
+        if (array_key_exists('obs', $b)) $s['despachoObs'] = ($ini || $fin) ? str($b['obs'], 1000) : '';
         return publicState($d);
       }
       fail('El silo ya no existe', 404);

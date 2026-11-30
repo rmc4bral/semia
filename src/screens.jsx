@@ -92,7 +92,7 @@ export function SiloRow({ s, onClick, thumb, state, est, onDespacho }) {
         <span className="muted small">{est && state ? `${estanciaNombre(siloLot(s, state.lots), state) || state.estancia.nombre} · ` : ''}Lote {s.lote}{s.grano ? ` · ${s.grano}` : ''}{s.hum != null ? ` · ${fmtNum(s.hum, 1)} % hum.` : ''}</span>
         <span className="muted small">{fmtDate(s.creadoEn)}{state ? ` · ${userName(s.creadoPor, state)}` : ''}</span></span>
       {thumb && s.foto && <PhotoView refPath={s.foto} className="silo-thumb" />}
-      <span className="silo-row-kg">{hasKg ? <><b>{fmtNum(s.kg / 1000, 1)}</b><span className="muted small">t</span></> : <span className="muted small">sin kg</span>}</span>
+      <span className="silo-row-kg">{hasKg ? <><b>{fmtNum(s.kg / 1000, 1)}<em> t</em></b><span className="muted small">{fmtNum(+s.kg)} kg</span></> : <span className="muted small">sin kg</span>}</span>
     </button>
   );
   if (!onDespacho) return row;

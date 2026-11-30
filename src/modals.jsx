@@ -227,10 +227,10 @@ export function EstadoTag({ s }) { const e = estadoOf(s); return e === 'act' ? n
 export function DespachoModal({ silo: s, me, store, onState, onClose }) {
   const toast = useToast();
   const emb = dayOf(s.creadoEn), hoy = isoDay(new Date());
-  const [ini, setIni] = useState(s.inicio || null), [fin, setFin] = useState(s.fin || null), [busy, setBusy] = useState(false);
+  const [ini, setIni] = useState(s.inicio || null), [fin, setFin] = useState(s.fin || null), [obs, setObs] = useState(s.despachoObs || ''), [busy, setBusy] = useState(false);
   const save = async (i, f) => {
     setBusy(true);
-    try { onState(await store.setDespacho(s.id, i, f, me)); toast(f ? `${s.id} finalizada` : i ? `${s.id} en extracción` : `${s.id} vuelve a estar activa`, 'ok'); onClose(); }
+    try { onState(await store.setDespacho(s.id, i, f, me, i || f ? obs : '')); toast(f ? `${s.id} finalizada` : i ? `${s.id} en extracción` : `${s.id} vuelve a estar activa`, 'ok'); onClose(); }
     catch (e) { toast(e.message, 'error'); setBusy(false); }
   };
   return (
@@ -243,6 +243,9 @@ export function DespachoModal({ silo: s, me, store, onState, onClose }) {
         <Field label="Inicio de extracción"><DateField value={ini} min={emb} max={hoy} onChange={v => { setIni(v); if (fin && v && fin < v) setFin(v); }} placeholder="Elegir fecha" /></Field>
         <Field label="Finalización" className="span-2" hint="Al finalizar, la bolsa deja de contar en el stock y sale del mapa. Queda en el historial.">
           <DateField value={fin} min={ini || emb} max={hoy} clearable onChange={v => { setFin(v); if (v && !ini) setIni(v); }} placeholder="Sin finalizar" />
+        </Field>
+        <Field label="Observaciones del despacho" className="span-2" hint="Destino de la semilla, comprador, transporte o lo que haga falta.">
+          <KbTextArea value={obs} onChange={v => setObs(v.slice(0, 1000))} rows={3} label="Observaciones del despacho" placeholder="Ej: destino Puerto Quequén, camiones de Transportes Sur" />
         </Field>
       </div>
     </Modal>
@@ -295,6 +298,7 @@ export function SiloCard({ silo: s, state, me, geo, store, onState, onClose, onE
         <div><dt>Estado</dt><dd>{ESTADOS[estadoOf(s)]}</dd></div>
         {(s.inicio || s.fin) && <div><dt>Inicio de extracción</dt><dd>{fmtDay(s.inicio) || '—'}</dd></div>}
         {(s.inicio || s.fin) && <div><dt>Finalización</dt><dd>{s.fin ? fmtDay(s.fin) : <span className="muted">En curso</span>}</dd></div>}
+        {s.despachoObs && <div className="span-2"><dt>Observaciones del despacho</dt><dd className="card-obs">{s.despachoObs}</dd></div>}
         <div><dt>Usuario</dt><dd>{userName(s.creadoPor, state)}</dd></div>
         {s.editadoPor && s.editadoEn && s.editadoEn !== s.creadoEn && <div className="span-2"><dt>Última edición</dt><dd>{fmtDate(s.editadoEn)} · {userName(s.editadoPor, state)}</dd></div>}
         {s.obs && <div className="span-2"><dt>Observaciones</dt><dd className="card-obs">{s.obs}</dd></div>}

@@ -104,6 +104,7 @@ chk despacho-futuro "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"RB16001\",\"fin\":\
 chk despacho-fecha "$(curl -s -b $A "${J[@]}" -d '{"id":"RB16001","fin":"2026-02-31"}' $B/api.php?action=setDespacho)" 'inválida'
 chk despacho-embolsado "$(curl -s -b $A "${J[@]}" -d '{"id":"RB16001","inicio":"2020-01-01"}' $B/api.php?action=setDespacho)" 'anterior al embolsado'
 chk despacho-fin "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"RB16001\",\"inicio\":\"$HOY\",\"fin\":\"$HOY\"}" $B/api.php?action=setDespacho)" "\"fin\":\"$HOY\",\"despachoPor\":\"rodma\""
+chk despacho-obs "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"RB16001\",\"inicio\":\"$HOY\",\"fin\":\"$HOY\",\"obs\":\"Destino Puerto Quequén\"}" $B/api.php?action=setDespacho)" '"despachoObs":"Destino Puerto Quequén"'
 chk despacho-reabrir "$(curl -s -b $A "${J[@]}" -d '{"id":"RB16001","inicio":null,"fin":null}' $B/api.php?action=setDespacho)" '"inicio":null,"fin":null'
 chk despacho-sin-sesion "$(curl -s "${J[@]}" -d '{"id":"RB16001"}' $B/api.php?action=setDespacho)" 'Sesión expirada'
 # variedades de la empresa

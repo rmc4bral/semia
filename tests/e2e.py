@@ -442,6 +442,7 @@ with sync_playwright() as p:
     check('En extracción' in page.inner_text(f'.silo-line:has-text("{s_["id"]}")'), 'despacho: la bolsa queda en extracción')
     page.locator(f'.silo-line:has-text("{s_["id"]}") .row-act').click(); page.wait_for_selector('.modal:has-text("Despacho de la bolsa")')
     page.locator('.modal .field:has(.field-label:text-is("Finalización")) .date-btn').click(); page.click('.cal-pop .cal-link:has-text("Hoy")')
+    check(page.locator('.modal .field:has(.field-label:text-is("Observaciones del despacho"))').count() == 1, 'despacho: campo de observaciones (destino de la semilla)')
     page.click('.modal-foot button:has-text("Marcar finalizada")'); page.wait_for_selector('.modal', state='detached'); page.wait_for_timeout(400)
     sf = next(x for x in page.request.get(URL + '/api.php?action=state').json()['state']['silos'] if x['id'] == s_['id'])
     check(sf.get('inicio') == time.strftime('%Y-%m-%d') and sf.get('fin') == time.strftime('%Y-%m-%d'), f"despacho: fechas de inicio y finalización ({sf.get('inicio')}, {sf.get('fin')})")

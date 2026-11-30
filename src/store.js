@@ -159,14 +159,16 @@ export function createStore(mode) {
       }
       return (await api('saveSilo', { silo, prevId })).state;
     },
-    async setDespacho(id, inicio, fin, me) {
+    async setDespacho(id, inicio, fin, me, obs) {
       if (local) {
         const d = localLoad(); const s = d.silos.find(x => x.id === id); if (!s) throw new Error('El silo ya no existe');
         if (fin && !inicio) inicio = fin;
         if (inicio && fin && fin < inicio) throw new Error('La finalización no puede ser anterior al inicio');
-        Object.assign(s, { inicio: inicio || null, fin: fin || null, despachoPor: me.user, despachoEn: new Date().toISOString() }); localSave(d); return publicState(d);
+        Object.assign(s, { inicio: inicio || null, fin: fin || null, despachoPor: me.user, despachoEn: new Date().toISOString() });
+        if (obs !== undefined) s.despachoObs = inicio || fin ? String(obs).trim().slice(0, 1000) : '';
+        localSave(d); return publicState(d);
       }
-      return (await api('setDespacho', { id, inicio, fin })).state;
+      return (await api('setDespacho', obs === undefined ? { id, inicio, fin } : { id, inicio, fin, obs })).state;
     },
     async saveVariedades(list, renames = []) {
       if (local) {

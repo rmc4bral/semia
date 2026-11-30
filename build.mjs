@@ -71,4 +71,16 @@ writeFileSync('public_html/app.html', idx);
     writeFileSync(`public_html/${pg.out}`, html);
   }
 }
+// Íconos: la dirección lleva la huella del archivo, así el navegador toma el favicon nuevo apenas cambia
+// (el servidor los guarda en caché por un año)
+{
+  const ICONS = ['favicon.svg', 'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'icon.svg'];
+  const h = createHash('sha256'); ICONS.forEach(f => h.update(readFileSync(`public_html/${f}`)));
+  const iv = h.digest('hex').slice(0, 8);
+  const re = /(favicon\.svg|favicon-32\.png|favicon-48\.png|icon-192\.png|icon-512\.png|icon\.svg)(\?v=[0-9a-f]+)?(?=["'])/g;
+  for (const f of ['app.html', 'index.html', 'privacidad.html', 'terminos.html', 'cookies.html', '404.html', 'manifest.json']) {
+    const p = `public_html/${f}`; const t = readFileSync(p, 'utf8'); const n = t.replace(re, `$1?v=${iv}`);
+    if (n !== t) writeFileSync(p, n);
+  }
+}
 console.log('build ok · versión', v);

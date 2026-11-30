@@ -59,14 +59,14 @@ export function statsWorkbook(state, { completa, ciclo, finalizadas, filtros, me
     .sort((a, b) => b.t - a.t).forEach(g => res.push([g.lote, g.sec, I(g.n), D1(g.t)]));
 
   // --- Silobolsas (detalle, con filtro de columnas) ---
-  const head = ['ID', 'Sección', 'Lote', 'Variedad', 'Kg', 'Toneladas', 'Humedad (%)', 'Prioridad de salida', 'Estado', 'Embolsado', 'Inicio de extracción', 'Finalización', 'Registró', 'Largo (m)', 'Cabecera lat', 'Cabecera lng', 'Cola lat', 'Cola lng', 'Observaciones'];
+  const head = ['ID', 'Sección', 'Lote', 'Variedad', 'Kg', 'Toneladas', 'Humedad (%)', 'Prioridad de salida', 'Estado', 'Embolsado', 'Inicio de extracción', 'Finalización', 'Registró', 'Largo (m)', 'Cabecera lat', 'Cabecera lng', 'Cola lat', 'Cola lng', 'Observaciones', 'Observaciones del despacho'];
   const det = [head.map(H)];
   silos.forEach(s => {
     const l = siloLot(s, state.lots), a = Array.isArray(s.latlng) ? s.latlng : null, b = Array.isArray(s.latlng2) ? s.latlng2 : null;
     det.push([B(s.id), estanciaNombre(l, state) || '', lotName(s.lote), s.grano || '', s.kg != null && s.kg !== '' ? I(+s.kg) : null, s.kg != null && s.kg !== '' ? D1(T(s.kg)) : null,
       s.hum != null ? D1(+s.hum) : null, prioLabel(s.prio) || '', ESTADOS[estadoOf(s)], dayOf(s.creadoEn) ? { v: dayOf(s.creadoEn), s: 'date' } : null,
       s.inicio ? { v: s.inicio, s: 'date' } : null, s.fin ? { v: s.fin, s: 'date' } : null, s.creadoPor ? userName(s.creadoPor, state) : '',
-      s.largo != null ? D1(+s.largo) : null, a ? { v: a[0], s: 'd6' } : null, a ? { v: a[1], s: 'd6' } : null, b ? { v: b[0], s: 'd6' } : null, b ? { v: b[1], s: 'd6' } : null, s.obs || '']);
+      s.largo != null ? D1(+s.largo) : null, a ? { v: a[0], s: 'd6' } : null, a ? { v: a[1], s: 'd6' } : null, b ? { v: b[0], s: 'd6' } : null, b ? { v: b[1], s: 'd6' } : null, s.obs || '', s.despachoObs || '']);
   });
   det.push([]);
   det.push([B('Total'), '', '', '', I(silos.reduce((a, s) => a + (+s.kg || 0), 0)), D1(silos.reduce((a, s) => a + T(s.kg), 0))]);
@@ -80,7 +80,7 @@ export function statsWorkbook(state, { completa, ciclo, finalizadas, filtros, me
   const nRows = det.length - 2;
   const blob = makeXlsx([
     { name: 'Resumen', rows: res, cols: [40, 22, 14, 14, 18] },
-    { name: 'Silobolsas', rows: det, cols: [12, 20, 10, 16, 11, 11, 12, 18, 14, 12, 18, 13, 20, 10, 13, 13, 13, 13, 40], freeze: 1, filter: `A1:${colName(head.length - 1)}${Math.max(1, nRows)}` },
+    { name: 'Silobolsas', rows: det, cols: [12, 20, 10, 16, 11, 11, 12, 18, 14, 12, 18, 13, 20, 10, 13, 13, 13, 13, 40, 40], freeze: 1, filter: `A1:${colName(head.length - 1)}${Math.max(1, nRows)}` },
     { name: 'Por mes', rows: mes, cols: [18, 18, 15, 20, 16], freeze: 1 },
   ], { title: `Estadísticas · ${empresa}`, author: 'Acopia' });
   const nombre = `acopia-estadisticas-${completa ? 'completa' : 'filtrada'}${ciclo ? `-${ciclo.desde}_${ciclo.hasta || ciclo.desde}` : ''}-${isoDay(ahora)}.xlsx`;

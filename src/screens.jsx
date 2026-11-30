@@ -40,14 +40,14 @@ export function Kpis({ state }) {
   const ha = state.lots.reduce((a, l) => a + (+l.ha || 0), 0);
   const kg = sumKg(state.silos);
   const items = [
-    { k: 'Almacenado', v: fmtT(kg), s: kg >= 1000 ? `${fmtKg(kg)} kg` : 'en silobolsas', hero: true },
-    { k: 'Silobolsas', v: fmtNum(state.silos.length), s: 'registradas' },
-    { k: 'Lotes con silos', v: `${lotsWith}/${nSilo}`, s: state.lots.length > nSilo ? `${state.lots.length - nSilo} sin silos (casco, etc.)` : 'lotes' },
-    { k: 'Superficie', v: `${fmtNum(ha)} ha`, s: state.estancia.nombre },
+    { k: 'Almacenado', v: fmtT(kg), s: kg >= 1000 ? `${fmtKg(kg)} kg` : 'en silobolsas', hero: true, ic: 'chart' },
+    { k: 'Silobolsas', v: fmtNum(state.silos.length), s: 'registradas', ic: 'silo' },
+    { k: 'Lotes con silos', ic: 'lots', v: `${lotsWith}/${nSilo}`, s: state.lots.length > nSilo ? `${state.lots.length - nSilo} sin silos (casco, etc.)` : 'lotes' },
+    { k: 'Superficie', ic: 'map', v: `${fmtNum(ha)} ha`, s: state.estancia.nombre },
   ];
   return (
     <div className="kpis">
-      {items.map(i => <div className={`kpi ${i.hero ? 'is-hero' : ''}`} key={i.k}><span className="kpi-k">{i.k}</span><b className="kpi-v">{i.v}</b><span className="kpi-s">{i.s}</span></div>)}
+      {items.map(i => <div className={`kpi ${i.hero ? 'is-hero' : ''}`} key={i.k}><i className="kpi-ic" aria-hidden="true"><Icon name={i.ic} size={17} /></i><span className="kpi-k">{i.k}</span><b className="kpi-v">{i.v}</b><span className="kpi-s">{i.s}</span></div>)}
     </div>
   );
 }

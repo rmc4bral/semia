@@ -494,12 +494,12 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
           <React.Fragment key={t.k}>
             {i === 2 && <button type="button" className="nav-add" onClick={() => onAdd()} aria-label="Nueva silobolsa"><i><Icon name="plus" size={30} strokeWidth="3" /></i><span>Nueva silobolsa</span></button>}
             <button type="button" className={`nav-item ${tab === t.k || (tab === 'imprimir' && t.k === 'silos') ? 'is-on' : ''} ${t.desk ? 'nav-desk' : ''}`} onClick={() => goTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}>
-              <Icon name={t.icon} size={21} /><span>{t.label}</span>
+              <i className="nav-ic"><Icon name={t.icon} size={20} /></i><span>{t.label}</span>
               {t.k === 'mapas' && mapJob && (mapJob.stage === 'convert' || mapJob.stage === 'upload') && <i className="nav-pct">{Math.round(mapJob.pct)}%</i>}
             </button>
           </React.Fragment>
         ))}
-        <div className="nav-foot"><button type="button" className="nav-item" onClick={onLogout}><Icon name="logout" size={20} /><span>Salir</span></button></div>
+        <div className="nav-foot"><button type="button" className="nav-item" onClick={onLogout}><i className="nav-ic"><Icon name="logout" size={19} /></i><span>Salir</span></button></div>
       </nav>
 
       <main className="main">
@@ -620,7 +620,7 @@ function App() {
     if (boot.me && boot.me.tema !== t) { boot.store.saveProfile({ user: boot.me.user, nombre: boot.me.nombre, rol: boot.me.rol, tema: t }, boot.me).then(o => setBoot(b => ({ ...b, me: o.me, state: normalizeState(o.state) }))).catch(() => {}); }
   };
   const applyUserTheme = me => { if (me?.tema && me.tema !== theme) { setThemeRaw(me.tema); pref.set('theme', me.tema); } };
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#102418' : '#EAF7E8'); }, [theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0D1C13' : '#DCE5D8'); }, [theme]);
   useEffect(() => {
     (async () => {
       const mode = await detectMode(); const store = createStore(mode);

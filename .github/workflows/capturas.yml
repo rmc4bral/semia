@@ -23,7 +23,8 @@ jobs:
       - name: Convertir a WebP y guardar en la rama
         run: |
           python tests/capturas_webp.py capturas
+          python tests/campo.py
           git config user.name "acopia-capturas"; git config user.email "actions@github.com"
-          git add public_html/img/app src/capturas.json
+          git add public_html/img/app public_html/img/campo.webp src/capturas.json
           git commit -m "Capturas reales actualizadas" || echo "sin cambios"
           git push

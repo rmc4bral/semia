@@ -620,7 +620,7 @@ function App() {
     if (boot.me && boot.me.tema !== t) { boot.store.saveProfile({ user: boot.me.user, nombre: boot.me.nombre, rol: boot.me.rol, tema: t }, boot.me).then(o => setBoot(b => ({ ...b, me: o.me, state: normalizeState(o.state) }))).catch(() => {}); }
   };
   const applyUserTheme = me => { if (me?.tema && me.tema !== theme) { setThemeRaw(me.tema); pref.set('theme', me.tema); } };
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#F2F2F2'); }, [theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#102418' : '#EAF7E8'); }, [theme]);
   useEffect(() => {
     (async () => {
       const mode = await detectMode(); const store = createStore(mode);

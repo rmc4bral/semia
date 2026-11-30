@@ -17,7 +17,7 @@ for png in sorted(SRC.glob('*.png')):
     # color de la franja superior: la barra de estado del iPhone lo continúa
     top = im.crop((0, 0, im.width, 6)).resize((1, 1), Image.BOX).getpixel((0, 0))
     lum = (0.2126 * top[0] + 0.7152 * top[1] + 0.0722 * top[2]) / 255
-    meta[png.stem] = {'sb': '#%02x%02x%02x' % top, 'ink': '#0A0A0A' if lum > 0.55 else '#F2F2F2',
+    meta[png.stem] = {'sb': '#%02x%02x%02x' % top, 'ink': '#16301F' if lum > 0.55 else '#EAF7E8',
                       'taps': [[b['x'], b['y']] for b in boxes.get(png.stem, [])]}
     im.resize((600, round(im.height * 600 / im.width)), Image.LANCZOS).save(OUT / f'{png.stem}.webp', 'WEBP', quality=72, method=6)
 (ROOT / 'src/capturas.json').write_text(json.dumps(meta, indent=1))

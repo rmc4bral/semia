@@ -112,6 +112,13 @@ chk variedades-repetida "$(curl -s -b $A "${J[@]}" -d '{"list":["Soja","soja"]}'
 chk variedades-vacia "$(curl -s -b $A "${J[@]}" -d '{"list":[]}' $B/api.php?action=saveVariedades)" 'al menos una'
 chk variedades-renombrar "$(curl -s -b $A "${J[@]}" -d '{"list":["Soja 1ra","Maíz","Soja DM 46i20"],"renames":[["Soja","Soja 1ra"]]}' $B/api.php?action=saveVariedades)" '"grano":"Soja 1ra"'
 chk variedades-supervisor "$(curl -s -b $O "${J[@]}" -d '{"list":["X"]}' $B/api.php?action=saveVariedades)" 'Solo el administrador'
+# sincronización: la marca de versión cambia con cada modificación
+R1=$(curl -s -b $A $B/api.php?action=rev)
+curl -s -o /dev/null -b $A "${J[@]}" -d '{"id":"RB16001","prio":"media"}' $B/api.php?action=setPrio
+R2=$(curl -s -b $A $B/api.php?action=rev)
+chk rev-formato "$R1" '"rev":"[0-9a-f]\{16\}"'
+if [ "$R1" != "$R2" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FALLA: la marca de versión no cambió"; fi
+chk rev-sin-sesion "$(curl -s $B/api.php?action=rev)" 'Sesión expirada'
 # formulario de contacto y demo de 10 días (público)
 chk contacto-faltan "$(curl -s "${J[@]}" -d '{"nombre":"Ana"}' $B/api.php?action=contact)" 'Completá el apellido'
 chk contacto-email "$(curl -s "${J[@]}" -d '{"nombre":"Ana","apellido":"G","email":"x","tel":"2346555000","empresa":"Agro"}' $B/api.php?action=contact)" 'email no es válido'

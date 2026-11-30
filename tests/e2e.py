@@ -600,6 +600,16 @@ with sync_playwright() as p:
     sp.locator('.filters .field:has(.field-label:text-is("Prioridad")) .select').click(); sp.click('.select-opt:has-text("Alta")'); sp.wait_for_timeout(200)
     check(sp.locator('.list-card .silo-row').count() == 1, 'prioridad: filtro Prioridad = Alta')
     sp.locator('.filters .field:has(.field-label:text-is("Prioridad")) .select').click(); sp.click('.select-opt:has-text("Todas")')
+    # sincronización automática: el administrador (otra sesión) cambia la prioridad y el celular del supervisor lo ve sin recargar
+    r = page.request.post(URL + '/api.php?action=setPrio', data=json.dumps({'id': 'RB03001', 'prio': 'baja'}), headers={'Content-Type': 'application/json'})
+    check(r.ok, 'sincronización: cambio hecho desde otra sesión')
+    try:
+        sp.wait_for_function("() => [...document.querySelectorAll('.list-card .silo-row')].some(r => r.textContent.includes('RB03001') && r.textContent.includes('Baja'))", timeout=16000)
+        ok_sync = True
+    except Exception: ok_sync = False
+    check(ok_sync, 'sincronización: el celular muestra el cambio en menos de 15 s, sin recargar la página')
+    rv = sp.request.get(URL + '/api.php?action=rev').json()
+    check(rv.get('ok') and len(rv.get('rev', '')) >= 8, f"sincronización: marca de versión liviana ({rv})")
     sp.click('.nav button:has-text("Lotes")'); sp.wait_for_selector('.lot-card')
     check(sp.locator('.lot-card button[aria-label^="Configurar"]').count() == 0, 'supervisor: no configura lotes')
     sp.locator('.lot-card:has(.lot-card-num:text-is("2")) .lot-card-main').click(); sp.wait_for_selector('.lot-sum')

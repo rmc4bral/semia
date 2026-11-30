@@ -38,7 +38,7 @@ async function api(action, body) {
   const opt = body === undefined ? { credentials: 'same-origin' } : {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   };
-  const r = await fetch(`api.php?action=${action}`, opt);
+  const r = await fetch(`api.php?action=${action}`, { cache: 'no-store', ...opt });
   let j; try { j = await r.json(); } catch { throw new Error('Respuesta inválida del servidor'); }
   if (!r.ok || j.ok === false) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; throw e; }
   return j;
@@ -138,6 +138,7 @@ export function createStore(mode) {
     },
     async logout() { if (local) sessDel(); else await api('logout', {}).catch(() => {}); },
     async reload() { if (local) return publicState(localLoad()); return (await api('state')).state; },
+    async rev() { if (local) return null; return (await api('rev')).rev; },
 
     async uploadPhoto(siloId, dataUrl) {
       if (!dataUrl) return null;

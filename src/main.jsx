@@ -629,6 +629,31 @@ function App() {
       setBoot({ phase: 'ready', store, me: s?.me || null, state: normalizeState(s?.state || null) });
     })();
   }, []);
+  // Sincronización automática: cada 10 s (y al volver a la app o recuperar señal) se consulta una marca liviana;
+  // si otro celular o el panel cambió algo, se traen los datos nuevos sin recargar la página.
+  const syncOn = boot.phase === 'ready' && !!boot.me && boot.store?.mode !== 'local';
+  useEffect(() => {
+    if (!syncOn) return;
+    const st = boot.store; let last = null, busy = false, alive = true;
+    const tick = async () => {
+      if (busy || document.hidden || navigator.onLine === false) return;
+      busy = true;
+      try {
+        const r = await st.rev();
+        if (r && r !== last) {
+          const fresh = await st.reload();
+          if (alive) setBoot(b => (b.me ? { ...b, state: normalizeState(fresh) } : b));
+          last = r;
+        }
+      } catch { /* sin señal o sesión vencida: se reintenta en el próximo ciclo */ }
+      busy = false;
+    };
+    const id = setInterval(tick, 10000);
+    const wake = () => { if (!document.hidden) tick(); };
+    document.addEventListener('visibilitychange', wake); window.addEventListener('focus', wake); window.addEventListener('online', wake);
+    tick();
+    return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('focus', wake); window.removeEventListener('online', wake); };
+  }, [syncOn, boot.store]); // eslint-disable-line react-hooks/exhaustive-deps
   if (boot.phase === 'loading') return <div className="splash"><Logo size={56} /><span className="muted">Cargando Acopia…</span></div>;
   const { store } = boot;
   if (!boot.me) return <Login store={store} mode={store.mode} onLogged={({ me, state }) => { applyUserTheme(me); go('/dashboard/inicio', true); setBoot(b => ({ ...b, me, state: normalizeState(state) })); }} />;

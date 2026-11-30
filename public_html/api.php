@@ -34,6 +34,7 @@ function dataDirPath(): string {
   return $in;
 }
 define('DATA_DIR', dataDirPath());
+define('REV_FILE', DATA_DIR . '/rev.txt');
 const DATA_FILE   = DATA_DIR . '/data.json';
 const SEED_FILE   = __DIR__ . '/data.seed.json'; // plantilla inicial (versionada en git)
 const UPLOAD_DIR  = DATA_DIR . '/uploads';
@@ -144,6 +145,8 @@ function withData(callable $fn, bool $write = false) {
       }
     }
     ftruncate($fh, 0); rewind($fh); fwrite($fh, $json); fflush($fh);
+    // marca de versión: los celulares y el panel la consultan para saber si hay datos nuevos
+    @file_put_contents(REV_FILE, bin2hex(random_bytes(8)), LOCK_EX);
   }
   flock($fh, LOCK_UN); fclose($fh);
   return $res;
@@ -329,6 +332,14 @@ switch ($action) {
     $_SESSION = []; session_destroy();
     setcookie(session_name(), '', cookieOpts(time() - 3600));
     out(['ok' => true]);
+
+  case 'rev': {
+    // consulta liviana para la sincronización automática: solo la marca de la última modificación
+    requireUser();
+    $r = @file_get_contents(REV_FILE);
+    if ($r === false || $r === '') { clearstatcache(); $r = 'm' . @filemtime(DATA_FILE) . '-' . @filesize(DATA_FILE); }
+    out(['ok' => true, 'rev' => trim($r)]);
+  }
 
   case 'state':
     requireUser();

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, fmtNum, fmtDay, dayOf, isoDay } from './ui.jsx';
 import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid } from './geo.js';
-import { siloLL } from './nav.js';
+import { siloLL, meters } from './nav.js';
 import { prioLabel, estadoOf, ESTADOS, userName } from './modals.jsx';
 
 /* ---------- Impresión: posición de silobolsas por lote (mapa vectorial + totales + tabla) ---------- */
@@ -132,6 +132,7 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
   }).filter(x => x.n);
   const totT = porLote.reduce((a, x) => a + x.t, 0);
   const secciones = [...new Set(lots.map(l => estanciaNombre(l, state)).filter(Boolean))].join(' · ');
+  const largo = (s, ll) => (s.largo ? +s.largo : ll?.a && ll?.b ? meters(ll.a, ll.b) : null);
   const fmtLL = v => (Array.isArray(v) ? `${v[0].toFixed(6)}, ${v[1].toFixed(6)}` : '—');
 
   const sheet = (
@@ -158,15 +159,14 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
 
           <h3 className="pr-h3">Detalle de silobolsas</h3>
           <table className="pr-table pr-det">
-            <thead><tr><th>ID</th><th>Lote</th><th>Variedad</th><th className="num">Kg</th><th className="num">t</th><th className="num">Hum.</th><th>Prioridad</th><th>Estado</th><th>Embolsado</th><th className="num">Largo</th><th>Cabecera (A)</th><th>Cola (B)</th><th>Registró</th><th>Observaciones</th></tr></thead>
+            <thead><tr><th>ID</th><th className="num">Lote</th><th>Variedad</th><th className="num">Kg</th><th className="num">t</th><th className="num">Hum.</th><th>Prioridad</th><th>Estado</th><th>Embolsado</th><th>Cabecera (A)</th><th>Cola (B)</th><th className="num">Largo</th><th>Registró</th><th>Observaciones</th></tr></thead>
             <tbody>
               {silos.map(s => { const ll = siloLL(s, geo); return (
-                <tr key={s.id}><td><b className="mono">{s.id}</b></td><td>{lotName(s.lote)}</td><td>{s.grano || '—'}</td><td className="num">{s.kg ? fmtNum(+s.kg) : '—'}</td><td className="num">{s.kg ? fmtNum(T(s.kg), 1) : '—'}</td>
+                <tr key={s.id}><td><b className="mono">{s.id}</b></td><td className="num">{s.lote}</td><td>{s.grano || '—'}</td><td className="num">{s.kg ? fmtNum(+s.kg) : '—'}</td><td className="num">{s.kg ? fmtNum(T(s.kg), 1) : '—'}</td>
                   <td className="num">{s.hum != null ? `${fmtNum(s.hum, 1)} %` : '—'}</td><td>{prioLabel(s.prio) || '—'}</td><td>{ESTADOS[estadoOf(s)]}{s.fin ? ` ${fmtDay(s.fin)}` : ''}</td><td>{fmtDay(dayOf(s.creadoEn)) || '—'}</td>
-                  <td className="num">{s.largo ? `${fmtNum(s.largo, 0)} m` : '—'}</td><td className="mono small">{fmtLL(ll?.a)}</td><td className="mono small">{fmtLL(ll?.b)}</td><td>{s.creadoPor ? userName(s.creadoPor, state) : '—'}</td><td>{s.obs || ''}</td></tr>); })}
+                  <td className="mono coord">{fmtLL(ll?.a)}</td><td className="mono coord">{fmtLL(ll?.b)}</td><td className="num">{largo(s, ll) ? `${fmtNum(largo(s, ll), 0)} m` : '—'}</td><td>{s.creadoPor ? userName(s.creadoPor, state) : '—'}</td><td>{s.obs || ''}</td></tr>); })}
             </tbody>
           </table>
-          <footer className="pr-foot"><span>Acopia · acopia.app</span><span>{silos.length} silobolsa{silos.length === 1 ? '' : 's'} · {fmtNum(totT, 1)} t</span></footer>
         </article>
   );
 
@@ -218,7 +218,12 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
 
         {sheet}
       </div>
-      {createPortal(<div className={`print-root is-${hoja}`}><style>{`@page { size: A4 ${hoja === 'h' ? 'landscape' : 'portrait'}; margin: 10mm; }`}</style>{sheet}</div>, document.body)}
+      {createPortal(
+        <div className={`print-root is-${hoja}`}>
+          {/* margen 0 en la página: el navegador no agrega la dirección web, la fecha ni el número de página */}
+          <style>{`@page { size: A4 ${hoja === 'h' ? 'landscape' : 'portrait'}; margin: 0; }`}</style>
+          <table className="pr-page"><thead><tr><td className="pr-gap" /></tr></thead><tfoot><tr><td className="pr-gap" /></tr></tfoot><tbody><tr><td>{sheet}</td></tr></tbody></table>
+        </div>, document.body)}
     </div>
   );
 }

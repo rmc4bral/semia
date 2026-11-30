@@ -1713,9 +1713,9 @@ path.glob-foot.is-sel { stroke: #fff; }
 .pr-table td { padding: 5px 6px 5px 0; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
 .pr-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-table .small { font-size: 10px; }
+.pr-table .coord { font-size: 10px; white-space: nowrap; }
 .pr-sum td { border-top: 1.5px solid #16301F; }
 .pr-det td:last-child { min-width: 120px; }
-.pr-foot { display: flex; justify-content: space-between; font-size: 10px; color: #666; padding-top: 8px; border-top: 1px solid #e3e3e3; }
 .pr-empty { padding: 60px 20px; text-align: center; border: 1px dashed var(--line-2); border-radius: 6px; }
 @media (max-width: 1000px) { .pr-layout { grid-template-columns: minmax(0, 1fr); } .pr-pick { position: static; } .print-sheet { overflow-x: auto; } .pr-det { min-width: 900px; } }
 
@@ -1725,6 +1725,9 @@ path.glob-foot.is-sel { stroke: #fff; }
   html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
   body > :not(.print-root) { display: none !important; }
   .print-root { display: block !important; }
+  .pr-page { width: 100%; border-collapse: collapse; }
+  .pr-page > tbody > tr > td { padding: 0 10mm; }
+  .pr-gap { height: 10mm; padding: 0; }
   .print-root .print-sheet { border: 0; border-radius: 0; padding: 0; gap: 10px; overflow: visible; }
   .pr-map { border-color: #bbb; }
   .print-root.is-h .pr-map { max-height: 140mm; }

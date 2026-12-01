@@ -463,6 +463,24 @@ with sync_playwright() as p:
     sf = next(x for x in page.request.get(URL + '/api.php?action=state').json()['state']['silos'] if x['id'] == s_['id'])
     check(not sf.get('fin') and not sf.get('inicio'), 'despacho: reabrir la bolsa')
     page.locator('.filters .field:has(.field-label:text-is("Estado")) .select').click(); page.click('.select-opt:has-text("Activas")')
+    # Selección de varias silobolsas (celular: botón Seleccionar): modificar en bloque y cancelar un borrado
+    page.click('.screen-head button:has-text("Seleccionar")'); page.wait_for_selector('.silo-line .row-sel')
+    n_all = page.locator('.list-card .silo-line').count()
+    k = min(2, n_all); pl = 'silobolsas' if k > 1 else 'silobolsa'
+    for i in range(k): page.locator('.silo-line .row-sel').nth(i).click()
+    check(f'{k} seleccionada' in page.inner_text('.bulk-bar'), f"selección: barra con {k} seleccionadas ({page.inner_text('.bulk-bar')[:40]})")
+    ids2 = [page.locator('.silo-line').nth(i).locator('.silo-row b.mono').inner_text() for i in range(k)]
+    page.click('.bulk-bar button:has-text("Modificar")'); page.wait_for_selector(f'.modal:has-text("Modificar {k} {pl}")')
+    page.locator('.modal .field:has(.field-label:text-is("Prioridad de salida")) .select').click(); page.click('.select-opt:has-text("Baja")')
+    page.click(f'.modal-foot button:has-text("Aplicar a {k}")'); page.wait_for_selector('.modal', state='detached'); page.wait_for_timeout(300)
+    st2 = {x['id']: x for x in page.request.get(URL + '/api.php?action=state').json()['state']['silos']}
+    check(all(st2[i].get('prio') == 'baja' for i in ids2) and page.locator('.bulk-bar').count() == 0, f'selección: prioridad Baja aplicada en bloque {ids2}')
+    page.click('.screen-head button:has-text("Seleccionar")'); page.locator('.silo-line .row-sel').nth(0).click()
+    page.click('.bulk-bar button:has-text("Eliminar")'); page.wait_for_selector('.modal:has-text("Eliminar 1 silobolsa")')
+    check('No se puede deshacer' in page.inner_text('.modal'), 'selección: eliminar pide confirmación')
+    page.click('.modal-foot button:has-text("Cancelar")'); page.wait_for_selector('.modal', state='detached')
+    check(page.locator('.list-card .silo-line').count() == n_all, 'selección: cancelar no borra nada')
+    page.click('.screen-head button:has-text("Listo")')
     # Imprimir posición: lotes y bolsas a elección, mapa con ID y variedad, totales por lote y tabla completa, en A4
     page.click('.nav button:has-text("Silos")'); page.wait_for_selector('.list-card')
     page.click('button:has-text("Imprimir posición")'); page.wait_for_selector('.pr-pick')

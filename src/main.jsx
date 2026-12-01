@@ -570,7 +570,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
           </div>
         )}
         {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} inEst={inEst} onBack={() => setTab('silos')} />}
-        {tab === 'silos' && <SilosScreen state={state} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
+        {tab === 'silos' && <SilosScreen state={state} me={me} store={store} onState={setState} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
         {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'mapas' && <MapsScreen state={state} me={me} job={mapJob} onPick={startMapJob} onCancel={cancelMapJob} onSend={sendMapJob}

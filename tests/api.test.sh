@@ -132,6 +132,15 @@ for i in 1 2 3 4; do curl -s -o /dev/null "${J[@]}" -d '{"nombre":"A","apellido"
 chk contacto-limite "$(curl -s "${J[@]}" -d '{"nombre":"A","apellido":"B","email":"a@b.co","tel":"2346555000","empresa":"C"}' $B/api.php?action=contact)" 'varias consultas'
 # nombre y apellido por separado
 chk apellido "$(curl -s -b $A "${J[@]}" -d '{"u":{"user":"peon","nombre":"Juan","apellido":"Pérez","rol":"operador"}}' $B/api.php?action=saveUser)" '"nombre":"Juan","apellido":"Pérez"'
+# varias silobolsas a la vez: modificar y eliminar (solo administrador)
+chk bulk-supervisor "$(curl -s -b $O "${J[@]}" -d '{"ids":["RB16001"],"set":{"prio":"alta"}}' $B/api.php?action=bulkSilos)" 'Solo el administrador'
+chk bulk-sin-cambios "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16001"],"set":{}}' $B/api.php?action=bulkSilos)" 'No hay cambios'
+chk bulk-humedad-mala "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16001"],"set":{"hum":55}}' $B/api.php?action=bulkSilos)" 'Humedad inválida'
+chk bulk-inexistente "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16001","ZZ99999"],"set":{"prio":"alta"}}' $B/api.php?action=bulkSilos)" 'ya no existe'
+R=$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16001","RB16002"],"set":{"grano":"Maíz","hum":13.46,"prio":"media"}}' $B/api.php?action=bulkSilos)
+chk bulk-modificar "$R" '"id":"RB16001"[^}]*"hum":13.5,"prio":"media","grano":"Maíz"'
+chk bulk-modificar-2 "$R" '"id":"RB16002"[^}]*"grano":"Maíz"'
+chk bulk-eliminar "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16002"],"del":true}' $B/api.php?action=bulkSilos | grep -c '"id":"RB16002"')" '^0$'
 chk borrar "$(curl -s -b $A "${J[@]}" -d '{"id":"RB05001"}' $B/api.php?action=deleteSilo)" '"ok":true'
 chk mapa-borrar "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"$MID\"}" $B/api.php?action=deleteMap)" '"maps":\[\]'
 code=$(curl -s -o /dev/null -w '%{http_code}' $B/api.php?action=nada); chk accion-desconocida "$code" 404

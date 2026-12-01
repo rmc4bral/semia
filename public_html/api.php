@@ -453,6 +453,42 @@ switch ($action) {
     out(['ok' => true, 'state' => $state]);
   }
 
+  case 'bulkSilos': {
+    // varias bolsas a la vez (solo administrador): eliminar, o cambiar variedad, humedad y prioridad
+    $me = requireAdmin(); $b = body();
+    $ids = array_values(array_unique(array_filter(array_map('strval', is_array($b['ids'] ?? null) ? $b['ids'] : []))));
+    if (!$ids) fail('Elegí al menos una silobolsa');
+    if (count($ids) > 2000) fail('Demasiadas silobolsas a la vez');
+    $del = !empty($b['del']); $set = is_array($b['set'] ?? null) ? $b['set'] : [];
+    $ch = [];
+    if (array_key_exists('grano', $set)) { $g = str($set['grano'], 30); if ($g === '') fail('Variedad inválida'); $ch['grano'] = $g; }
+    if (array_key_exists('hum', $set)) {
+      $h = ($set['hum'] === null || $set['hum'] === '') ? null : num($set['hum']);
+      if ($set['hum'] !== null && $set['hum'] !== '' && ($h === null || $h < 0 || $h > 40)) fail('Humedad inválida (0 a 40 %)');
+      $ch['hum'] = $h === null ? null : round($h, 1);
+    }
+    if (array_key_exists('prio', $set)) $ch['prio'] = prioOf($set['prio']);
+    if (!$del && !$ch) fail('No hay cambios para aplicar');
+    $state = withData(function (&$d) use ($ids, $del, $ch, $me) {
+      $want = array_flip($ids); $n = 0;
+      foreach ($d['silos'] as $x) if (isset($want[$x['id']])) $n++;
+      if ($n !== count($ids)) fail('Alguna silobolsa ya no existe; actualizá la lista', 404);
+      if ($del) {
+        foreach ($d['silos'] as $x) if (isset($want[$x['id']]) && !empty($x['foto'])) @unlink(__DIR__ . '/' . $x['foto']);
+        $d['silos'] = array_values(array_filter($d['silos'], fn($x) => !isset($want[$x['id']])));
+      } else {
+        $now = gmdate('c');
+        foreach ($d['silos'] as &$s) if (isset($want[$s['id']])) {
+          $s = array_merge($s, $ch, ['editadoPor' => $me['user'], 'editadoEn' => $now]);
+          if (array_key_exists('prio', $ch)) { $s['prioPor'] = $me['user']; $s['prioEn'] = $now; }
+        }
+        unset($s);
+      }
+      return publicState($d);
+    }, true);
+    out(['ok' => true, 'state' => $state]);
+  }
+
   case 'deleteSilo': {
     requireAdmin(); $id = (string)(body()['id'] ?? '');
     $state = withData(function (&$d) use ($id) {

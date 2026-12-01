@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fmtKg } from './ui.jsx';
 import { WarpLayer } from './maplayers.js';
+import { varColor } from './colors.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
 function updClip(m, pane, polys) {
@@ -120,12 +121,12 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const tip = `<b>${esc(s.id)}</b><br>${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}`;
       if (b) {
         g.addLayer(L.polyline([a, b], { className: 'sat-bag-hit', weight: 22, opacity: 0.001 }).on('click', pick));
-        const ln = L.polyline([a, b], { className: `sat-bag ${sel ? 'is-sel' : ''}`, weight: sel ? 9 : 7, lineCap: 'round' }).on('click', pick);
+        const ln = L.polyline([a, b], { className: `sat-bag ${sel ? 'is-sel' : ''}`, color: varColor(s.grano, data), opacity: 1, weight: sel ? 9 : 7, lineCap: 'round' }).on('click', pick);
         ln.bindTooltip(tip, { direction: 'top', className: 'sat-tip', permanent: sel, sticky: !sel });
         g.addLayer(ln);
         return;
       }
-      const mk = L.marker(a, { icon: L.divIcon({ className: `sat-silo ${sel ? 'is-sel' : ''}`, iconSize: [18, 18], html: '<span></span>' }) });
+      const mk = L.marker(a, { icon: L.divIcon({ className: `sat-silo ${sel ? 'is-sel' : ''}`, iconSize: [18, 18], html: `<span style="background:${varColor(s.grano, data)}"></span>` }) });
       mk.on('click', pick);
       mk.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'sat-tip', permanent: sel });
       g.addLayer(mk);

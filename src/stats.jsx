@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Field, Select, Icon, Button, Modal, useToast, DateRange, campanias, dayOf, fmtDay, fmtNum } from './ui.jsx';
 import { statsWorkbook } from './exportStats.js';
 import { variedadesFiltro, PRIOS, prioOf, PrioTag } from './modals.jsx';
+import { varColor } from './colors.js';
 import { siloLot, isSiloLot, lotName, estanciaNombre } from './geo.js';
 
 /* ---------- Estadísticas: resumen del acopio con anillos y gráficos propios (sin librerías) ---------- */
@@ -145,7 +146,7 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
   const conHum = stock.filter(s => s.hum != null);
   const wSum = conHum.reduce((a, s) => a + (+s.kg || 1), 0), humAvg = wSum ? conHum.reduce((a, s) => a + s.hum * (+s.kg || 1), 0) / wSum : null;
   const variedades = Object.entries(stock.reduce((m, s) => { const g = s.grano || 'Sin grano'; m[g] = (m[g] || 0) + t(s.kg); return m; }, {}))
-    .sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({ k, v, tone: TONES[i % TONES.length] }));
+    .sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, tone: varColor(k, state) }));
   const prio = ['alta', 'media', 'baja', 'sin'].map(k => {
     const ss = stock.filter(s => (prioOf(s.prio) || 'sin') === k);
     return { k, n: ss.length, t: sumT(ss), pct: stock.length ? ss.length / stock.length : 0 };
@@ -174,9 +175,9 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
     <div className="screen stats">
       <div className="screen-head"><div><h1>Estadísticas</h1><p className="muted">Embolsado de {periodo} · {stock.length} en stock · {desp.length} despachada{desp.length === 1 ? '' : 's'}</p></div><Button icon="download" onClick={() => setExcel(true)}>Descargar Excel</Button></div>
       <div className={`filters stats-filters ${estOpts ? 'has-est' : ''}`}>
-        {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" value={est} options={estOpts} onChange={onEst} /></Field>}
-        <Field label="Período" className="f-inline"><DateRange prefix="Período" value={rango} onChange={setRango} /></Field>
-        <Field label="Variedad" className="f-inline"><Select prefix="Variedad" value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
+        {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" active={est !== 'all'} value={est} options={estOpts} onChange={onEst} /></Field>}
+        <Field label="Período" className="f-inline"><DateRange prefix="Período" active={!!rango?.desde} value={rango} onChange={setRango} /></Field>
+        <Field label="Variedad" className="f-inline"><Select prefix="Variedad" active={grano !== 'all'} value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
       </div>
 
       <div className="st-kpis" key={'k' + k}>

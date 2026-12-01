@@ -188,6 +188,20 @@ export function createStore(mode) {
       }
       return (await api('setPrio', { id, prio })).state;
     },
+    async bulkSilos(ids, { del = false, set = {} } = {}, me) {
+      if (local) {
+        if (!isAdmin(me)) throw new Error('Solo el administrador puede hacer esto');
+        const d = localLoad(), want = new Set(ids);
+        if (d.silos.filter(s => want.has(s.id)).length !== want.size) throw new Error('Alguna silobolsa ya no existe; actualizá la lista');
+        if (del) { d.silos = d.silos.filter(s => !want.has(s.id)); ids.forEach(id => idbDel(id).catch(() => {})); }
+        else {
+          const now = new Date().toISOString();
+          d.silos.forEach(s => { if (!want.has(s.id)) return; Object.assign(s, set, { editadoPor: me.user, editadoEn: now }); if ('prio' in set) Object.assign(s, { prioPor: me.user, prioEn: now }); });
+        }
+        localSave(d); return publicState(d);
+      }
+      return (await api('bulkSilos', { ids, del, set })).state;
+    },
     async deleteSilo(id, me) {
       if (local) {
         if (!isAdmin(me)) throw new Error('Solo el administrador puede eliminar');

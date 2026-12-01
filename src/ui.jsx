@@ -124,7 +124,7 @@ export function TextArea({ value, onChange, ...rest }) {
 }
 
 /* ---------- Select propio (sin controles nativos) ---------- */
-export function Select({ value, options, onChange, placeholder = 'Elegir…', disabled, id, prefix }) {
+export function Select({ value, options, onChange, placeholder = 'Elegir…', disabled, id, prefix, active }) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState(null);
   const btn = useRef(null), listRef = useRef(null);
@@ -151,7 +151,7 @@ export function Select({ value, options, onChange, placeholder = 'Elegir…', di
   }
   return (
     <>
-      <button type="button" id={id} ref={btn} className={`input select ${open ? 'is-open' : ''}`} onClick={toggle} disabled={disabled} aria-haspopup="listbox" aria-expanded={open}>
+      <button type="button" id={id} ref={btn} className={`input select ${open ? 'is-open' : ''} ${active ? 'is-set' : ''}`} onClick={toggle} disabled={disabled} aria-haspopup="listbox" aria-expanded={open}>
         {prefix && <span className="select-k">{prefix}</span>}<span className={`select-v ${cur ? '' : 'muted'}`}>{cur ? cur.label : placeholder}</span>
         <Icon name="chev" size={16} />
       </button>
@@ -311,7 +311,7 @@ export function campanias(n = 3) {
   return Array.from({ length: n }, (_, i) => { const y = y0 - i; return [`Campaña ${y}/${String(y + 1).slice(2)}`, `${y}-07-01`, `${y + 1}-06-30`]; });
 }
 
-export function DateRange({ value, onChange, presets: custom, allLabel = 'Todo el período', prefix }) {
+export function DateRange({ value, onChange, presets: custom, allLabel = 'Todo el período', prefix, active }) {
   const p = usePopover();
   const [tmp, setTmp] = useState(null);
   const t = isoDay(new Date());
@@ -328,7 +328,7 @@ export function DateRange({ value, onChange, presets: custom, allLabel = 'Todo e
   };
   return (
     <>
-      <button type="button" ref={p.btn} className={`input select date-btn ${p.open ? 'is-open' : ''}`} onClick={() => { setTmp(null); p.toggle(); }} aria-haspopup="dialog" aria-expanded={p.open}>
+      <button type="button" ref={p.btn} className={`input select date-btn ${p.open ? 'is-open' : ''} ${active ? 'is-set' : ''}`} onClick={() => { setTmp(null); p.toggle(); }} aria-haspopup="dialog" aria-expanded={p.open}>
         {prefix && <span className="select-k">{prefix}</span>}<span className="select-v">{cur ? cur[0] : label}</span><Icon name="cal" size={16} />
       </button>
       {p.open && createPortal(

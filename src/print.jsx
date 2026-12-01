@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, fmtNum, fmtDay, dayOf, isoDay } from './ui.jsx';
 import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid } from './geo.js';
+import { varColor } from './colors.js';
 import { prioLabel, estadoOf, ESTADOS, userName } from './modals.jsx';
 
 /* ---------- Impresión: posición de silobolsas por lote (mapa vectorial + totales + tabla) ---------- */
@@ -88,7 +89,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
       {labels.map(g => (
         <g key={g.s.id}>
           {g.box.lead && <line x1={g.m[0]} y1={g.m[1]} x2={g.box.x + g.box.w / 2} y2={g.box.y + g.box.h / 2} className="pr-lead" />}
-          {g.b ? <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag" strokeWidth={bw} /> : <circle cx={g.a[0]} cy={g.a[1]} r={bw / 2 + 1} className="pr-bag-dot" />}
+          {g.b ? <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag" strokeWidth={bw} style={{ stroke: varColor(g.s.grano, state) }} /> : <circle cx={g.a[0]} cy={g.a[1]} r={bw / 2 + 1} className="pr-bag-dot" style={{ fill: varColor(g.s.grano, state) }} />}
           {g.b && <><circle cx={g.a[0]} cy={g.a[1]} r="2.6" className="pr-a" /><circle cx={g.b[0]} cy={g.b[1]} r="2.6" className="pr-b" /></>}
           <rect x={g.box.x} y={g.box.y} width={g.box.w} height={g.box.h} rx="3" className="pr-lab" />
           <text x={g.box.x + 4} y={g.box.y + FONT + 2} className="pr-id" fontSize={FONT}>{g.l1}</text>

@@ -1573,6 +1573,22 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 .dev-state.is-off { --pc: var(--p-alta); }
 .dev-row.is-off .dev-main b, .dev-row.is-off .dev-ic { opacity: .65; }
 @media (max-width: 560px) { .dev-row { flex-wrap: wrap; } .dev-main { flex-basis: calc(100% - 48px); } .dev-state { margin-left: 48px; } .dev-row .btn { margin-left: auto; } }
-.dev-block .geo-gate-dot.is-off { background: color-mix(in srgb, var(--p-alta) 18%, var(--surface)); color: var(--p-alta); box-shadow: 0 0 0 12px color-mix(in srgb, var(--p-alta) 12%, transparent); }
-.dev-block-msg { color: var(--p-alta); font-weight: 600; }
+/* App en mantenimiento: engranajes que giran (un solo color) */
+.mant-art { width: min(220px, 60vw); height: auto; color: var(--text); }
+.mant-art path, .mant-art circle { fill: currentColor; }
+.mant-art .mant-hole { fill: var(--bg); }
+.mant-art .mant-floor { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .25; }
+.mant-g1, .mant-g2, .mant-w { transform-box: fill-box; transform-origin: center; }
+.mant-g1 { animation: mantGiro 6s linear infinite; }
+.mant-g2 { animation: mantGiro 4.5s linear infinite reverse; }
+.mant-w { transform-origin: 50% 15%; animation: mantLlave 2.4s ease-in-out infinite; }
+@keyframes mantGiro { to { transform: rotate(360deg); } }
+@keyframes mantLlave { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .mant-g1, .mant-g2, .mant-w { animation: none; } }
+.mant-upd { bottom: calc(20px + var(--safe-b)); }
+@media (min-width: 1024px) { .mant-upd { left: 50%; right: auto; transform: translateX(-50%); bottom: 32px; } }
 .screen > .user-list { flex: none; }
+.geo-gate.dev-block { justify-content: center; align-items: center; text-align: center; gap: 22px; padding-bottom: 96px; }
+.dev-block .geo-gate-txt { max-width: 380px; align-items: center; }
+.dev-block .geo-gate-act { width: 100%; max-width: 320px; }
+.geo-gate.dev-block { grid-template-rows: auto auto auto; align-content: center; justify-items: center; }

@@ -97,25 +97,55 @@ function GeoGate({ onDone, required, onBack, est }) {
   );
 }
 
-/* ---------- Dispositivo deshabilitado por el administrador ---------- */
-function Bloqueado({ info, store, onOk }) {
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
-  async function reintentar() {
-    setBusy(true); setMsg('');
-    try { if (store && store.mode !== 'local') await store.rev(); onOk(); }
-    catch (e) { setMsg(e.bloqueado ? 'Sigue deshabilitado. Pedile al administrador que lo vuelva a habilitar.' : e.status === 401 ? '' : 'Sin conexión: revisá tu internet y reintentá.'); if (e.status === 401) onOk(); }
-    setBusy(false);
+/* ---------- Dispositivo deshabilitado por el administrador: se muestra como «App en mantenimiento» ---------- */
+// Engranajes en 2D de un solo color (usan el color del texto: sirven en tema claro y oscuro)
+const GEAR = (r, n) => { // contorno de engranaje con n dientes
+  const p = [];
+  for (let i = 0; i < n * 2; i++) { const a0 = (i / (n * 2)) * Math.PI * 2, R = i % 2 ? r * .8 : r, w = Math.PI / (n * 2) * .62;
+    p.push([R * Math.cos(a0 - w), R * Math.sin(a0 - w)], [R * Math.cos(a0 + w), R * Math.sin(a0 + w)]); }
+  return 'M' + p.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L') + 'Z';
+};
+function Mantenimiento() {
+  return (
+    <svg className="mant-art" viewBox="0 0 200 150" aria-hidden="true">
+      <g transform="translate(78 78)"><g className="mant-g1"><path d={GEAR(40, 10)} /><circle r="15" className="mant-hole" /></g></g>
+      <g transform="translate(138 48)"><g className="mant-g2"><path d={GEAR(26, 8)} /><circle r="9" className="mant-hole" /></g></g>
+      <g transform="translate(140 108)"><g className="mant-w"><path d="M-6 -30a12 12 0 1 0 12 0v8l-6 4-6-4Z M-3.5 -10h7v40a3.5 3.5 0 0 1-7 0Z" /></g></g>
+      <path className="mant-floor" d="M18 140h164" />
+    </svg>
+  );
+}
+function Bloqueado({ info, store, onOk }) { // eslint-disable-line no-unused-vars
+  const [listo, setListo] = useState(false), [busy, setBusy] = useState(false);
+  // comprueba solo cada 15 s (y al volver a la app): cuando el administrador la habilita, avisa como una versión nueva
+  useEffect(() => {
+    let on = true;
+    const check = async () => { try { if (store && store.mode !== 'local') await store.rev(); if (on) setListo(true); } catch (e) { if (on && e.status === 401) setListo(true); } };
+    const id = setInterval(check, 15000);
+    const wake = () => { if (!document.hidden) check(); };
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
+    return () => { on = false; clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake); };
+  }, [store]);
+  async function ahora() { setBusy(true); try { if (store && store.mode !== 'local') await store.rev(); setListo(true); } catch (e) { if (e.status === 401) setListo(true); } setBusy(false); }
+  async function abrir() {
+    try { if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch { /* */ }
+    onOk();
   }
   return (
-    <div className="geo-gate dev-block" role="alert">
-      <div className="geo-gate-art" aria-hidden="true"><span className="geo-gate-dot is-off"><Icon name="alert" size={30} /></span></div>
+    <div className="geo-gate dev-block" role="status" aria-live="polite">
+      <Mantenimiento />
       <div className="geo-gate-txt">
-        <h1>App deshabilitada</h1>
-        <p className="muted">El administrador de Acopia deshabilitó este dispositivo{info?.desde ? ` el ${fmtDay(isoDay(new Date(info.desde)))}` : ''}. Mientras siga así no se pueden ver ni cargar datos desde acá.</p>
-        <p className="muted">Si necesitás usarlo, pedile que lo vuelva a habilitar desde Usuarios → Dispositivos.</p>
-        {msg && <p className="dev-block-msg">{msg}</p>}
+        <h1>App en mantenimiento</h1>
+        <p className="muted">Estamos haciendo unos ajustes para que todo funcione mejor. Tus datos están a salvo.</p>
+        <p className="muted">La app vuelve sola apenas esté lista: no hace falta que cierres ni reinstales nada.</p>
       </div>
-      <div className="geo-gate-act"><Button variant="primary" className="block" icon="check" onClick={reintentar} disabled={busy}>{busy ? 'Comprobando…' : 'Ya me habilitaron'}</Button></div>
+      {!listo && <div className="geo-gate-act"><Button variant="ghost" className="block" icon="rotr" onClick={ahora} disabled={busy}>{busy ? 'Comprobando…' : 'Comprobar ahora'}</Button></div>}
+      {listo && (
+        <div className="upd mant-upd" role="alert">
+          <span className="upd-dot" /><span className="upd-txt">¡Listo! La app ya está disponible</span>
+          <button type="button" className="upd-btn" onClick={abrir}><Icon name="check" size={16} />Abrir</button>
+        </div>
+      )}
     </div>
   );
 }

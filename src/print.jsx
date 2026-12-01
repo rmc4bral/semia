@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, fmtNum, fmtDay, dayOf, isoDay, useToast } from './ui.jsx';
 import { loadInformeLib } from './maplayers.js';
@@ -27,11 +27,12 @@ function fitter(points, H) {
 
 // etiquetas sin superponerse: prueba posiciones alrededor de la bolsa y se aleja si hace falta (con línea guía)
 function placeLabels(items, blocked, H) {
-  const FONT = fontFor(H), CW = FONT * .56;
+  const FONT = fontFor(H);
   const boxes = [...blocked], out = [];
   const hit = b => b.x < PAD / 2 || b.y < PAD / 2 || b.x + b.w > W - PAD / 2 || b.y + b.h > H - PAD / 2 || boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   items.forEach(it => {
-    const w = Math.max(it.l1.length, it.l2.length) * CW + 8, h = FONT * 2 + 8;
+    // ancho a la medida del texto: ID en monoespaciada negrita y variedad en la letra común
+    const w = Math.max(it.l1.length * FONT * .62, it.l2.length * FONT * .95 * .54) + 12, h = FONT * 2 + 9;
     let best = null;
     for (let ring = 0; ring < 7 && !best; ring++) {
       const d = 10 + ring * 16;
@@ -80,7 +81,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
       let nx = -uy, ny = ux;
       const lot = lotsSvg.find(x => x.l === siloLot(g.s, state.lots));
       if (lot && (nx * (lot.c[0] - m[0]) + ny * (lot.c[1] - m[1])) > 0) { nx = -nx; ny = -ny; } // hacia el borde, lejos del centro del lote
-      return { ...g, i, m, ux, uy, nx, ny, l1: ordered ? `${i + 1}. ${g.s.id}` : g.s.id, l2: g.s.grano || 'Sin variedad' };
+      return { ...g, i, m, ux, uy, nx, ny, l1: g.s.id, l2: g.s.grano || 'Sin variedad' }; // el número de orden va solo en el círculo de la bolsa
     });
     const blocked = sel.map(g => { const xs = [g.a[0], (g.b || g.a)[0]], ys = [g.a[1], (g.b || g.a)[1]]; return { x: Math.min(...xs) - 3, y: Math.min(...ys) - 3, w: Math.abs(xs[1] - xs[0]) + 6, h: Math.abs(ys[1] - ys[0]) + 6 }; });
     // solo se etiquetan las bolsas que caen dentro del encuadre
@@ -113,8 +114,8 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
           {g.b ? <><line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag-halo" strokeWidth={bw + 2.4} /><line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag" strokeWidth={bw} style={{ stroke: varColor(g.s.grano, state) }} /></> : <circle cx={g.a[0]} cy={g.a[1]} r={bw / 2 + 1} className="pr-bag-dot" style={{ fill: varColor(g.s.grano, state) }} />}
           {g.b && <><circle cx={g.a[0]} cy={g.a[1]} r="2.6" className="pr-a" /><circle cx={g.b[0]} cy={g.b[1]} r="2.6" className="pr-b" /></>}
           <rect x={g.box.x} y={g.box.y} width={g.box.w} height={g.box.h} rx="3" className="pr-lab" />
-          <text x={g.box.x + 4} y={g.box.y + FONT + 2} className="pr-id" fontSize={FONT}>{g.l1}</text>
-          <text x={g.box.x + 4} y={g.box.y + FONT * 2 + 4} className="pr-var" fontSize={FONT * .95}>{g.l2}</text>
+          <text x={g.box.x + 6} y={g.box.y + FONT + 2.5} textAnchor="start" className="pr-id" fontSize={FONT}>{g.l1}</text>
+          <text x={g.box.x + 6} y={g.box.y + FONT * 2 + 5} textAnchor="start" className="pr-var" fontSize={FONT * .95}>{g.l2}</text>
         </g>
       ))}
       {ordered && items.map((g, i) => <g key={'n' + g.s.id} className="pr-ord" transform={`translate(${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)})`}><circle r={FONT * .72} /><text textAnchor="middle" dominantBaseline="central" fontSize={FONT * .82}>{i + 1}</text></g>)}
@@ -133,7 +134,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
   );
 }
 
-export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
+export function PrintScreen({ state, me, geo, store, onState, inEst = () => true, onBack }) {
   const toast = useToast();
   const lotsAll = useMemo(() => state.lots.filter(l => isSiloLot(l) && inEst(l) && state.silos.some(s => siloLot(s, state.lots) === l)).sort(sortLots), [state.lots, state.silos, inEst]);
   const [lotSel, setLotSel] = useState(() => new Set(lotsAll.slice(0, 1).map(l => l.id)));
@@ -159,17 +160,24 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
   const toggleLot = id => setLotSel(v => { const n = new Set(v); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggle = id => setOff(v => { const n = new Set(v); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allOn = enLotes.length > 0 && enLotes.every(s => !off.has(s.id));
-  const porLote = lots.map(l => {
-    const ss = silos.filter(s => siloLot(s, state.lots) === l), vars = {};
-    ss.forEach(s => { const g = s.grano || 'Sin variedad'; vars[g] = (vars[g] || 0) + T(s.kg); });
-    const conH = ss.filter(s => s.hum != null), w = conH.reduce((a, s) => a + (+s.kg || 1), 0);
-    return { l, n: ss.length, t: ss.reduce((a, s) => a + T(s.kg), 0), vars, hum: w ? conH.reduce((a, s) => a + s.hum * (+s.kg || 1), 0) / w : null };
-  }).filter(x => x.n);
-  const totT = porLote.reduce((a, x) => a + x.t, 0);
   const secciones = [...new Set(lots.map(l => estanciaNombre(l, state)).filter(Boolean))].join(' · ');
 
   // nombre del documento y del archivo
-  const titulo = ordered ? 'Orden de despacho de silobolsas' : 'Informe de existencias en silobolsas';
+  const titulo = ordered ? 'Orden de extracción' : 'Informe de existencias';
+  // número de documento: se reserva al descargar, compartir o imprimir y se mantiene mientras no cambie la selección
+  const tipoDoc = ordered ? 'orden' : 'informe';
+  const [nro, setNro] = useState(null);
+  const firma = `${tipoDoc}|${silos.map(x => x.id).join(',')}`;
+  useEffect(() => { setNro(null); }, [firma]);
+  const nroVer = nro ?? ((state.docs?.[tipoDoc] || 0) + 1);
+  const fmtNro = n => String(n).padStart(2, '0');
+  async function reservar() {
+    if (nro != null || !store) return nro;
+    const r = await store.docNum(tipoDoc, me); onState?.(r.state); setNro(r.n);
+    await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 60))); // que la hoja muestre el número antes de exportarla
+    return r.n;
+  }
+  async function imprimir() { try { await reservar(); } catch (e) { return toast(e.message, 'error'); } window.print(); }
   const sheetRef = useRef(null);
   const [pdf, setPdf] = useState(null);
   const puedeCompartir = typeof navigator !== 'undefined' && !!navigator.canShare && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch { return false; } })();
@@ -177,10 +185,11 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
     setPdf(compartir ? 'share' : 'down');
     try {
       const lib = await loadInformeLib();
+      const n = await reservar() ?? nroVer;
       const hoy = isoDay(new Date());
       const lotesTxt = lots.length <= 3 ? lots.map(l => lotName(l.num)).join(', ') : `${lots.length} lotes`;
-      const blob = await lib.crear(sheetRef.current, { titulo, subtitulo: `${lots.map(l => lotName(l.num)).join(', ')}${secciones ? ` · ${secciones}` : ''}`, fecha: fmtDay(hoy), empresa: state.estancia?.nombre || '' });
-      const nombre = `${ordered ? 'Orden de despacho' : 'Informe de existencias'} - ${lotesTxt} - ${hoy}.pdf`.replace(/[\\/:*?"<>|]/g, '');
+      const blob = await lib.crear(sheetRef.current, { titulo, subtitulo: secciones || state.estancia?.nombre || '', fecha: fmtDay(hoy), nro: `N° ${fmtNro(n)}`, empresa: state.estancia?.nombre || '' });
+      const nombre = `${titulo} N° ${fmtNro(n)} - ${lotesTxt} - ${hoy}.pdf`.replace(/[\\/:*?"<>|]/g, '');
       const file = new File([blob], nombre, { type: 'application/pdf' });
       if (compartir && navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file], title: titulo, text: `${titulo} · ${lotesTxt}` }); } catch (e) { if (e.name !== 'AbortError') throw e; }
@@ -197,25 +206,14 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
         <article className="print-sheet" aria-label="Vista del informe" ref={sheetRef}>
           <header className="pr-head">
             <div className="pr-brand"><Logo size={26} /><div><b>Acopia</b><span>{state.estancia?.nombre}</span></div></div>
-            <div className="pr-title"><h2>{titulo}</h2><p>{lots.map(l => lotName(l.num)).join(', ') || 'Sin lotes'}{secciones ? ` · ${secciones}` : ''}</p></div>
-            <div className="pr-meta"><span>{fmtDay(isoDay(new Date()))}</span></div>
+            <span className="pr-vsep" aria-hidden="true" />
+            <div className="pr-title"><h2>{titulo}</h2><p>{secciones || state.estancia?.nombre}</p></div>
+            <div className="pr-meta"><b>N° {fmtNro(nroVer)}</b><span>{fmtDay(isoDay(new Date()))}</span></div>
           </header>
           {silos.length ? <PrintMap state={state} geo={geo} lots={lots} silos={silos} ctx={ctx} H={H} zoom={zoom} ordered={ordered} /> : <div className="pr-empty muted">Marcá al menos una silobolsa para armar el mapa.</div>}
           <div className="pr-legend"><span><i className="lg-bag" />Silobolsa seleccionada</span>{ctxOn && ctx.length > 0 && <span><i className="lg-o" />Otras bolsas del lote</span>}<span><i className="lg-lot" />Límite del lote</span>{ordered && <span><i className="lg-ord">1</i>Orden de salida y recorrido</span>}</div>
 
-          <h3 className="pr-h3">Totales por lote</h3>
-          <table className="pr-table pr-tot">
-            <thead><tr><th>Lote</th><th>Sección</th><th className="num">Hectáreas</th><th className="num">Bolsas</th><th className="num">Toneladas</th><th className="num">Humedad prom.</th><th>Por variedad</th></tr></thead>
-            <tbody>
-              {porLote.map(x => (
-                <tr key={x.l.id}><td><b>{lotName(x.l.num)}</b>{x.l.nombre ? ` · ${x.l.nombre}` : ''}</td><td>{estanciaNombre(x.l, state)}</td><td className="num">{x.l.ha ? fmtNum(x.l.ha, 1) : '—'}</td><td className="num">{x.n}</td><td className="num"><b>{fmtNum(x.t, 1)}</b></td><td className="num">{x.hum != null ? `${fmtNum(x.hum, 1)} %` : '—'}</td>
-                  <td>{Object.entries(x.vars).sort((a, b) => b[1] - a[1]).map(([g, t]) => `${g} ${fmtNum(t, 1)} t`).join(' · ')}</td></tr>
-              ))}
-              {porLote.length > 1 && <tr className="pr-sum"><td colSpan={3}><b>Total</b></td><td className="num"><b>{silos.length}</b></td><td className="num"><b>{fmtNum(totT, 1)}</b></td><td colSpan={2} /></tr>}
-            </tbody>
-          </table>
-
-          <h3 className="pr-h3">{ordered ? 'Orden de despacho' : 'Detalle de silobolsas'}</h3>
+          <h3 className="pr-h3">{ordered ? 'Secuencia de extracción' : 'Detalle de silobolsas'}</h3>
           <table className={`pr-table pr-det ${ordered ? 'is-ord' : ''}`}>
             <thead><tr>{ordered && <th className="num">Orden</th>}<th>ID</th><th className="num">Lote</th><th>Variedad</th><th className="num">Kg</th><th className="num">t</th><th className="num">Hum.</th><th>Prioridad</th><th>Estado</th><th>Embolsado</th><th>Registró</th><th>Observaciones</th>{ordered && <th className="pr-done">Listo</th>}</tr></thead>
             <tbody>
@@ -231,7 +229,7 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
     <div className="screen print-screen">
       <div className="screen-head no-print">
         <div><h1>Informe de existencias</h1><p className="muted">Elegí los lotes y las bolsas. Descargá el PDF o compartilo por WhatsApp para imprimirlo donde quieras.</p></div>
-        <div className="row gap-s pr-acts"><Button icon="back" onClick={onBack}>Volver</Button>{puedeCompartir && <Button icon="upload" disabled={!silos.length || !!pdf} onClick={() => generar(true)}>{pdf === 'share' ? 'Preparando…' : 'Compartir'}</Button>}<Button variant="primary" icon="download" disabled={!silos.length || !!pdf} onClick={() => generar(false)}>{pdf === 'down' ? 'Generando PDF…' : 'Descargar PDF'}</Button><Button className="pr-print-btn" icon="layers" disabled={!silos.length} onClick={() => window.print()}>Imprimir</Button></div>
+        <div className="row gap-s pr-acts"><Button icon="back" onClick={onBack}>Volver</Button>{puedeCompartir && <Button icon="upload" disabled={!silos.length || !!pdf} onClick={() => generar(true)}>{pdf === 'share' ? 'Preparando…' : 'Compartir'}</Button>}<Button variant="primary" icon="download" disabled={!silos.length || !!pdf} onClick={() => generar(false)}>{pdf === 'down' ? 'Generando PDF…' : 'Descargar PDF'}</Button><Button className="pr-print-btn" icon="printer" disabled={!silos.length} onClick={imprimir}>Imprimir</Button></div>
       </div>
 
       <div className="pr-layout">

@@ -321,6 +321,10 @@ export function createStore(mode) {
       }
       return (await api('importKml', { change })).state;
     },
+    async docNum(tipo) {
+      if (local) { const d = localLoad(); d.docs = d.docs || {}; d.docs[tipo] = (d.docs[tipo] || 0) + 1; localSave(d); return { n: d.docs[tipo], state: publicState(d) }; }
+      const j = await api('docNum', { tipo }); return { n: j.n, state: j.state };
+    },
     async saveConfig(cfg, me) {
       if (local) { if (!isAdmin(me)) throw new Error('Solo el administrador puede hacer esto'); const d = localLoad(); d.config = { ...(d.config || {}), ...cfg }; localSave(d); return publicState(d); }
       return (await api('saveConfig', cfg)).state;

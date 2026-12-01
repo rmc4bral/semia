@@ -498,7 +498,9 @@ with sync_playwright() as p:
     page.click('.nav button:has-text("Silos")'); page.wait_for_selector('.list-card')
     page.click('button:has-text("Informe PDF")'); page.wait_for_selector('.pr-pick')
     check(page.url.endswith('/dashboard/imprimir') and page.title() == 'Acopia · Informe', f'informe: ruta y título ({page.url})')
-    check('Informe de existencias en silobolsas' in page.inner_text('.print-screen .pr-title') and page.locator('.print-screen .pr-meta span').count() == 1, 'informe: título profesional y solo la fecha (sin quién lo generó)')
+    meta_t = page.inner_text('.print-screen .pr-meta')
+    check('Informe de existencias' in page.inner_text('.print-screen .pr-title') and 'N° 01' in meta_t and time.strftime('%d/%m/%y') in meta_t and 'Rodrigo' not in meta_t, f'informe: título, número de documento y fecha (sin quién lo generó) ({meta_t!r})')
+    check(page.locator('.print-screen .pr-tot').count() == 0 and page.locator('.print-screen .pr-vsep').count() == 1, 'informe: sin tabla de totales por lote, encabezado con separador')
     page.click('.pr-quick .cal-link:has-text("Todos los lotes")'); page.wait_for_timeout(300)
     nb = page.locator('.print-screen .pr-item').count()
     check(nb >= 1 and page.locator('.print-screen .pr-map .pr-id').count() == nb, f'imprimir: todas las bolsas marcadas y etiquetadas en el mapa ({nb})')
@@ -509,7 +511,6 @@ with sync_playwright() as p:
         if page.locator('.print-screen .pr-map').count() == 0: page.click('.pr-list-head .cal-link'); page.wait_for_timeout(150)
     ids_map = page.eval_on_selector_all('.print-screen .pr-map .pr-id', 'es => es.map(e => e.textContent)'); vars_map = page.eval_on_selector_all('.print-screen .pr-map .pr-var', 'es => es.map(e => e.textContent)')
     check(all(i in page.inner_text('.print-screen .pr-det') for i in ids_map) and all(v for v in vars_map), f'imprimir: ID y variedad en el mapa {ids_map[:3]} {vars_map[:3]}')
-    check(page.locator('.print-screen .pr-tot tbody tr').count() >= 1 and 'Toneladas' in page.inner_text('.print-screen .pr-tot'), 'imprimir: totales por lote')
     page.emulate_media(media='print')
     check(page.locator('.print-root .pr-map').is_visible() and not page.locator('.nav').first.is_visible(), 'imprimir: en papel solo sale la hoja (sin menús)')
     dup = page.evaluate("() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); }")
@@ -524,11 +525,11 @@ with sync_playwright() as p:
     with page.expect_download(timeout=30000) as dl:
         page.click('.pr-acts button:has-text("Descargar PDF")')
     pdfb = open(dl.value.path(), 'rb').read()
-    check(pdfb[:5] == b'%PDF-' and dl.value.suggested_filename.startswith('Informe de existencias') and dl.value.suggested_filename.endswith('.pdf') and len(pdfb) > 5000 and (b'/MediaBox [0 0 595.' in pdfb or b'/MediaBox [0 0 595' in pdfb), f'informe: PDF A4 descargable ({dl.value.suggested_filename}, {len(pdfb)//1024} KB)')
+    check(pdfb[:5] == b'%PDF-' and dl.value.suggested_filename.startswith('Informe de existencias N° 01') and dl.value.suggested_filename.endswith('.pdf') and len(pdfb) > 5000 and (b'/MediaBox [0 0 595.' in pdfb or b'/MediaBox [0 0 595' in pdfb), f'informe: PDF A4 descargable ({dl.value.suggested_filename}, {len(pdfb)//1024} KB)')
     # Orden de salida: secuencia numerada para la extractora (cruza lotes), con recorrido en el mapa y casilla «Listo»
     page.click('.pr-pick .pick:has-text("Orden de salida")'); page.wait_for_selector('.pr-n-badge')
     ord0 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
-    check('Orden de despacho de silobolsas' in page.inner_text('.print-screen .pr-title') and page.locator('.print-screen .pr-det th:has-text("Orden")').count() == 1
+    check('Orden de extracción' in page.inner_text('.print-screen .pr-title') and page.locator('.print-screen .pr-det th:has-text("Orden")').count() == 1
           and page.locator('.print-screen .pr-det th:has-text("Listo")').count() == 1 and page.locator('.print-screen .pr-ord').count() == len(ord0), f'orden de salida: hoja numerada ({len(ord0)} bolsas)')
     if len(ord0) > 1:
         last = ord0[-1]
@@ -539,7 +540,8 @@ with sync_playwright() as p:
         ord2 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
         check(ord2[1] == last, f'orden de salida: bajar una posición ({ord2[:3]})')
         lab = page.eval_on_selector_all('.print-screen .pr-map .pr-id', 'es => es.map(e => e.textContent)')
-        check(f'2. {last}' in lab, f'orden de salida: número en la etiqueta del mapa ({lab[:3]})')
+        nums = page.eval_on_selector_all('.print-screen .pr-map .pr-ord text', 'es => es.map(e => e.textContent)')
+        check(last in lab and not any('. ' in t for t in lab) and nums[:3] == ['1', '2', '3'], f'orden de salida: el número va solo en el círculo, la tarjeta lleva ID y variedad ({lab[:3]}, {nums[:3]})')
     page.click('.pr-pick .pick:has-text("Por número")')
     page.click('.nav button:has-text("Inicio")'); page.wait_for_selector('.satmap'); page.wait_for_timeout(300)
     # agregar un segundo KML sin perder lo cargado

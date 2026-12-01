@@ -1625,3 +1625,23 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 }
 @media (min-width: 1024px) { .nav-ind { display: none; } }
 @media (prefers-reduced-motion: reduce) { .nav-ind { transition: none; } }
+
+/* encabezado del informe: marca | título y sección | número y fecha */
+.pr-head { grid-template-columns: auto auto 1fr auto; gap: 18px; }
+.pr-vsep { align-self: stretch; width: 1.5px; background: #16301F; }
+.pr-title h2 { display: inline-block; padding-bottom: 2px; border-bottom: 1px solid #16301F; font-size: 19px; font-weight: 600; }
+.pr-title p { margin-top: 3px; font-size: 12.5px; color: #5B6B5F; }
+.pr-meta { gap: 4px; font-size: 14px; color: #16301F; }
+.pr-meta b { padding: 0 2px 2px 14px; border-bottom: 1px solid #16301F; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+.pr-meta span { font-size: 14px; color: #16301F; font-weight: 500; }
+/* vista previa: ocupa todo el ancho disponible */
+.print-screen .print-sheet { max-width: none; }
+/* menú lateral más angosto en la computadora */
+@media (min-width: 1024px) {
+  .app { grid-template-columns: 212px minmax(0, 1fr); }
+  .nav { padding: 20px 10px 14px; }
+  .nav-brand { padding: 0 4px 20px; }
+  .nav-item, .nav-desk { gap: 10px; padding: 0 4px; }
+  .nav-add { padding: 0 12px 0 6px; font-size: 13px; }
+}
+.print-sheet, .print-root { --logo: #16301F; }

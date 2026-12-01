@@ -35,15 +35,21 @@ async function crear(hoja, meta) {
   const M = 12, W = 210 - M * 2;
   doc.setProperties({ title: meta.titulo, subject: meta.subtitulo, creator: 'Acopia · acopia.app' });
 
-  // encabezado: marca, título y fecha
+  // encabezado: marca | título (subrayado) y sección | N° y fecha
   const logo = hoja.querySelector('.pr-brand svg');
   if (logo) await dibujar(logo, doc, { x: M, y: 11.5, width: 9, height: 9 });
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Acopia', M + 11, 16);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS); doc.text(meta.empresa || '', M + 11, 20.2);
-  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(meta.titulo, M + 56, 16);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GRIS);
-  doc.text(doc.splitTextToSize(meta.subtitulo || '', W - 56 - 26), M + 56, 20.4);
-  doc.setFontSize(8.5); doc.text(meta.fecha, M + W, 16, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS);
+  const emp = doc.splitTextToSize(meta.empresa || '', 36)[0] || ''; doc.text(emp, M + 11, 20.2);
+  const xs = M + 11 + Math.max(doc.getTextWidth(emp), 22) + 5;
+  doc.setDrawColor(...INK); doc.setLineWidth(0.45); doc.line(xs, 11, xs, 22.5);
+  const xt = xs + 5;
+  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13.5); doc.text(meta.titulo, xt, 16);
+  doc.setLineWidth(0.25); doc.line(xt, 17.3, xt + doc.getTextWidth(meta.titulo) + 2, 17.3);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GRIS); doc.text(meta.subtitulo || '', xt, 21.4);
+  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(meta.nro || '', M + W, 15.6, { align: 'right' });
+  doc.setLineWidth(0.25); doc.line(M + W - Math.max(doc.getTextWidth(meta.nro || '') + 4, 18), 16.9, M + W, 16.9);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(meta.fecha, M + W, 21.6, { align: 'right' });
   doc.setDrawColor(...INK); doc.setLineWidth(0.5); doc.line(M, 25.5, M + W, 25.5);
 
   // mapa (vectorial)
@@ -98,7 +104,7 @@ async function crear(hoja, meta) {
   const n = doc.internal.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GRIS);
-    doc.text(`${meta.titulo} · ${meta.fecha}`, M, 289); doc.text(`Hoja ${i} de ${n} · acopia.app`, M + W, 289, { align: 'right' });
+    doc.text(`${meta.titulo} ${meta.nro || ''} · ${meta.fecha}`, M, 289); doc.text(`Hoja ${i} de ${n} · acopia.app`, M + W, 289, { align: 'right' });
   }
   return doc.output('blob');
 }

@@ -35,13 +35,10 @@ async function crear(hoja, meta) {
   const M = 12, W = 210 - M * 2;
   doc.setProperties({ title: meta.titulo, subject: meta.subtitulo, creator: 'Acopia · acopia.app' });
 
-  // encabezado: marca | título (subrayado) y sección | N° y fecha
+  // encabezado: logo | título (subrayado) y sección | N° y fecha
   const logo = hoja.querySelector('.pr-brand svg');
-  if (logo) await dibujar(logo, doc, { x: M, y: 11.5, width: 9, height: 9 });
-  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Acopia', M + 11, 16);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS);
-  const emp = doc.splitTextToSize(meta.empresa || '', 36)[0] || ''; doc.text(emp, M + 11, 20.2);
-  const xs = M + 11 + Math.max(doc.getTextWidth(emp), 22) + 5;
+  if (logo) await dibujar(logo, doc, { x: M, y: 11, width: 11.5, height: 11.5 });
+  const xs = M + 11.5 + 5;
   doc.setDrawColor(...INK); doc.setLineWidth(0.45); doc.line(xs, 11, xs, 22.5);
   const xt = xs + 5;
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13.5); doc.text(meta.titulo, xt, 16);
@@ -87,6 +84,7 @@ async function crear(hoja, meta) {
         const c = d.cell.raw; if (!c || !c.classList) return;
         if (c.classList.contains('num')) d.cell.styles.halign = 'right';
         if (c.classList.contains('pr-done')) { d.cell.styles.halign = 'center'; d.cell.styles.cellWidth = 11; }
+        if (c.classList.contains('pr-obs')) d.cell.styles.cellWidth = 46; // espacio para detallar
         if (d.section === 'body' && c.querySelector && c.querySelector('.mono')) { d.cell.styles.font = 'courier'; d.cell.styles.fontStyle = 'bold'; }
         if (d.section === 'body' && c.querySelector && c.querySelector('b') && !c.querySelector('.mono')) d.cell.styles.fontStyle = 'bold';
         if (c.closest && c.closest('.pr-sum')) d.cell.styles.lineWidth = { top: 0.45, bottom: 0.2 };

@@ -223,14 +223,17 @@ export function migrateGeoref(georef, lots) {
 export function poleLabel(poly) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   poly.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
-  let best = null; const n = 40;
+  // punto más alejado de los bordes; entre los casi empatados (lotes alargados), el más cercano al centro
+  const n = 40, cand = []; let max = 0;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const p = [x0 + ((x1 - x0) * (i + 0.5)) / n, y0 + ((y1 - y0) * (j + 0.5)) / n];
     if (!pointInPoly(p, poly)) continue;
-    const d = snapToBorder(p, poly).dist;
-    if (!best || d > best.d) best = { d, p };
+    const d = snapToBorder(p, poly).dist; cand.push({ d, p }); if (d > max) max = d;
   }
-  return best ? best.p.map(v => Math.round(v * 10) / 10) : centroid(poly);
+  if (!cand.length) return centroid(poly);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const best = cand.filter(c => c.d >= max * 0.85).sort((a, b) => Math.hypot(a.p[0] - cx, a.p[1] - cy) - Math.hypot(b.p[0] - cx, b.p[1] - cy))[0];
+  return best.p.map(v => Math.round(v * 10) / 10);
 }
 
 // Área real (ha) de un polígono del mapa usando la georreferencia

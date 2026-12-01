@@ -289,13 +289,13 @@ export function SiloCard({ silo: s, state, me, geo, store, onState, onClose, onE
         <div><dt>Grano</dt><dd>{s.grano || '—'}</dd></div>
         <div><dt>Kilos</dt><dd>{hasKg ? <>{fmtKg(s.kg)} kg <span className="muted">· {fmtNum(s.kg / 1000, 1)} t</span></> : <span className="muted">Sin cargar</span>}</dd></div>
         <div><dt>Humedad</dt><dd>{s.hum != null ? `${fmtNum(s.hum, 1)} %` : <span className="muted">Sin medir</span>}</dd></div>
-        <div><dt>Prioridad de salida</dt><dd>{store ? <PrioPick value={s.prio} onChange={setPrio} /> : prioLabel(s.prio) || <span className="muted">Sin marcar</span>}</dd></div>
+        <div><dt>Estado</dt><dd>{ESTADOS[estadoOf(s)]}</dd></div>
+        <div className="span-2"><dt>Prioridad de salida</dt><dd>{store ? <PrioPick value={s.prio} onChange={setPrio} /> : prioLabel(s.prio) || <span className="muted">Sin marcar</span>}</dd></div>
         <div className="span-2"><dt>Lugar</dt><dd>{ll ? <>
           {s.largo ? <span>Bolsa de {fmtNum(s.largo)} m{s.gps ? ` · GPS ±${fmtNum(s.gps.acc)} m` : ''}</span> : <span>{s.origen === 'gps' ? `Punto GPS${s.gps ? ` ±${fmtNum(s.gps.acc)} m` : ''}` : 'Marcado en el mapa'}</span>}
           <span className="mono small muted">{ll2 ? `A ${c(ll)}` : c(ll)}</span>{ll2 && <span className="mono small muted">B {c(ll2)}</span>}
         </> : <span className="muted">Sin coordenadas</span>}</dd></div>
         <div><dt>Embolsado</dt><dd>{fmtDate(s.creadoEn)}</dd></div>
-        <div><dt>Estado</dt><dd>{ESTADOS[estadoOf(s)]}</dd></div>
         {(s.inicio || s.fin) && <div><dt>Inicio de extracción</dt><dd>{fmtDay(s.inicio) || '—'}</dd></div>}
         {(s.inicio || s.fin) && <div><dt>Finalización</dt><dd>{s.fin ? fmtDay(s.fin) : <span className="muted">En curso</span>}</dd></div>}
         {s.despachoObs && <div className="span-2"><dt>Observaciones del despacho</dt><dd className="card-obs">{s.despachoObs}</dd></div>}

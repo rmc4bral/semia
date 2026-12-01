@@ -46,7 +46,7 @@ function deviceInfo() {
   }
   // la app Android (Trusted Web Activity) abre la web con este referente la primera vez
   if (typeof document !== 'undefined' && /^android-app:\/\/app\.acopia/.test(document.referrer || '')) safeLS.set(LS_APK, '1');
-  const standalone = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches;
+  const standalone = typeof matchMedia !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
   const kind = safeLS.get(LS_APK) === '1' ? 'apk' : standalone ? 'pwa' : 'web';
   return { id, kind, model: safeLS.get(LS_MODEL) || '' };
 }

@@ -206,7 +206,7 @@ with sync_playwright() as p:
         check(s1.get('map2') and 55 <= (s1.get('largo') or 0) <= 72 and s1['gps2']['acc'] == 4, f'{tag}: bolsa A-B guardada ({s1.get("largo")} m)')
         check(abs(s1['latlng'][0] - (la + 0.001)) < 1e-6 and abs(s1['latlng'][1] - lo) < 1e-6, f'{tag}: cabecera en la coordenada medida')
         check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is None, f'{tag}: punto único libre (sin pegar al borde)')
-        check(page.locator('.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0, f'{tag}: silos en satélite como puntos blancos')
+        check(page.locator('path.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0, f'{tag}: silos en satélite como puntos blancos')
         check('RB16002' in page.inner_text('.silo-bar') and '150.000' in page.inner_text('.silo-bar'), f'{tag}: la ficha rápida muestra ID y KG')
         # mover silo (punto libre): se desplaza donde se suelta
         page.click('.silo-bar button:has-text("Mover")'); page.wait_for_selector('.move-handle')
@@ -646,7 +646,8 @@ with sync_playwright() as p:
     navs = [t.strip() for t in sp.locator('.nav .nav-item:visible').all_inner_texts()]
     check(navs == ['Inicio', 'Silos', 'Estadísticas', 'Lotes'] and sp.title() == 'Acopia · Inicio' and sp.locator('.avatar-btn').count() == 1, f'supervisor: menú del celular con Estadísticas y perfil en el avatar {navs}')
     check(sp.locator('.map-layers .field:has-text("Sección")').count() == 0 and sp.locator('path.sat-lot').count() == 3, 'supervisor: solo ve los lotes de su estancia, sin filtro')
-    ab = sp.locator('.nav-add').bounding_box(); check(ab['width'] >= 68, f'supervisor: botón + más grande ({ab["width"]:.0f}px)')
+    ab = sp.locator('.nav-add').bounding_box(); nb = sp.locator('.nav').bounding_box()
+    check(ab['width'] >= 50 and ab['y'] >= nb['y'] - 8 and ab['y'] + ab['height'] <= nb['y'] + nb['height'], f'supervisor: botón + en la misma línea del menú, sin cortarse ({ab["width"]:.0f}px, {ab["y"] - nb["y"]:.0f}px)')
     sp.click('.nav-add'); sp.wait_for_selector('.cap-lots')
     lots_ = [t.strip() for t in sp.locator('.cap-lot b').all_inner_texts()]
     check(lots_ == ['1', '2', '3'] and sp.inner_text('.cap-lot.is-sug b') == '2' and sp.locator('.cap-near-row').count() >= 1, f'supervisor: elige entre los lotes con número de su estancia {lots_}')

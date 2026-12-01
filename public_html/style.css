@@ -2074,8 +2074,8 @@ h2 { font-weight: 500; letter-spacing: -0.025em; }
 }
 
 /* ---------- Prioridad de salida: rojo (alta), ámbar (media), verde (baja) ---------- */
-:root { --p-alta: #F87171; --p-media: #FBBF24; --p-baja: #7DC242; }
-:root[data-theme='light'] { --p-alta: #C2272D; --p-media: #B26A00; --p-baja: #3D7A1E; }
+:root { --p-alta: #F87171; --p-media: #FACC15; --p-baja: #7DC242; }
+:root[data-theme='light'] { --p-alta: #DC2626; --p-media: #CA8A04; --p-baja: #4D9A22; }
 .prio-tag, .prio-tag.is-media, .prio-tag.is-baja { padding: 1px 8px; border-radius: 6px; font: 600 11px/1.6 var(--font); letter-spacing: .01em;
   color: var(--pc); background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 42%, transparent); }
 .prio-tag.is-alta { --pc: var(--p-alta); }
@@ -2103,16 +2103,16 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 .clear-f:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 /* funciones: cada total con su color (como los íconos del panel de referencia) */
 .kpi-ic { --kc: var(--accent); }
-.kpi:nth-child(2) .kpi-ic { --kc: #4C8DF6; }
-.kpi:nth-child(3) .kpi-ic { --kc: #F2A93B; }
-.kpi:nth-child(4) .kpi-ic { --kc: #A578F2; }
+.kpi:nth-child(2) .kpi-ic { --kc: #38BDF8; }
+.kpi:nth-child(3) .kpi-ic { --kc: #A78BFA; }
+.kpi:nth-child(4) .kpi-ic { --kc: #2DD4BF; }
 @media (min-width: 1024px) {
   .kpi:not(.is-hero) .kpi-ic { background: color-mix(in srgb, var(--kc) 16%, transparent); color: color-mix(in srgb, var(--kc) 80%, var(--text)); }
 }
 .set-group:nth-child(4n+1) .set-group-head h3 .ic { --gc: #7DC242; }
-.set-group:nth-child(4n+2) .set-group-head h3 .ic { --gc: #4C8DF6; }
-.set-group:nth-child(4n+3) .set-group-head h3 .ic { --gc: #F2A93B; }
-.set-group:nth-child(4n+4) .set-group-head h3 .ic { --gc: #A578F2; }
+.set-group:nth-child(4n+2) .set-group-head h3 .ic { --gc: #38BDF8; }
+.set-group:nth-child(4n+3) .set-group-head h3 .ic { --gc: #A78BFA; }
+.set-group:nth-child(4n+4) .set-group-head h3 .ic { --gc: #2DD4BF; }
 .set-group-head h3 .ic { background: color-mix(in srgb, var(--gc, var(--accent)) 16%, transparent); color: color-mix(in srgb, var(--gc, var(--accent)) 80%, var(--text)); }
 
 /* ---------- Selección de varias silobolsas ---------- */

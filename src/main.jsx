@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
 import { detectMode, createStore, resolvePhoto } from './store.js';
 import { fmtFecha, parseFecha, readMapFile, defaultCorners } from './maplayers.js';
+import { Clima } from './clima.jsx';
 import { buildGeo, locateLot, controlPoints, metersBetween, pointInPoly, snapToBorder, isSiloLot, normalizeState, siloLot, lotName } from './geo.js';
 import { exportKml, estancias, estanciaFilter } from './kml.js';
 import { GpsCapture } from './capture.jsx';
@@ -549,12 +550,16 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   function goTab(k) { setTab(k); setPick(null); if (k !== 'mapa') { setShape(null); setMapEdit(null); setCap(null); } }
   const lot = lots.find(l => l.id === selLot);
   const gpsLabel = gpsErr ? gpsErr : fix ? `GPS ±${fmtNum(fix.acc)} m` : 'Buscando GPS…';
+  // clima: en la posición del GPS o, sin GPS, en el centro del campo
+  const campo = useMemo(() => { const l = geo && lots.find(x => x.poly?.length > 2); if (!l) return null; const c = l.poly.reduce((a, p) => [a[0] + p[0] / l.poly.length, a[1] + p[1] / l.poly.length], [0, 0]); return geo.toLatLng(c); }, [geo, lots]);
+  const climaAt = fix ? [fix.lat, fix.lng] : campo;
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand"><Logo size={32} /><div className="brand-txt"><b>Acopia</b><span>{effEst !== 'all' ? estList.find(e => e.id === effEst)?.nombre : state.estancia.nombre}</span></div></div>
         <div className="top-act">
+          {climaAt && <Clima lat={climaAt[0]} lng={climaAt[1]} />}
           <span className={`gps-chip ${fix && !gpsErr ? (fix.acc <= 5 ? 'is-good' : fix.acc <= 15 ? 'is-mid' : 'is-bad') : 'is-off'}`} title={gpsLabel}><Icon name="gps" size={15} /><span>{gpsLabel}</span></span>
           <button type="button" className="round-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Cambiar tema"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
           {<button type="button" className={`round-btn avatar-btn ${['perfil', 'usuarios', 'ajustes', 'mapas'].includes(tab) ? 'is-on' : ''}`} onClick={() => goTab('perfil')} aria-label="Perfil" title={`${me.nombre} · Perfil`}>{(me.nombre || me.user).slice(0, 1).toUpperCase()}</button>}

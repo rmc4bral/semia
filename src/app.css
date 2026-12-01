@@ -1702,3 +1702,20 @@ path.sat-dot { cursor: pointer; filter: none; }
   .filters:not(.has-est) > .field:first-child { grid-column: span 2; }
 }
 .pr-pick .check { text-align: left; }
+
+/* ---------- Clima (complemento en la barra superior) ---------- */
+.clima { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px; color: var(--text); white-space: nowrap; cursor: default; }
+.clima-ic { flex: none; color: var(--text); }
+.clima-ic.is-sol, .clima-ic.is-solNube { color: var(--text); }
+.clima-t { display: inline-flex; align-items: flex-start; font-size: 26px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: var(--accent-fg); font-feature-settings: 'tnum'; }
+.clima-t sup { margin: 1px 0 0 2px; font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.clima-ic.is-viento { color: var(--muted); }
+@media (max-width: 559px) {
+  .clima { gap: 5px; padding: 0 2px; }
+  .clima-ic { width: 24px; height: 24px; }
+  .clima-t { font-size: 20px; }
+  .clima-ic.is-viento { display: none; }
+}
+/* la barra superior nunca ensancha la pantalla: el nombre de la empresa se acorta con «…» */
+.topbar { min-width: 0; }
+.brand-txt b { white-space: nowrap; }

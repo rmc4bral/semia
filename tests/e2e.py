@@ -590,7 +590,7 @@ with sync_playwright() as p:
     page.reload(); page.wait_for_selector('path.sat-lot')
     check('Casco' in [t.strip() for t in page.locator('.sat-label').all_inner_texts()], 'kml: lote «Casco» con nombre en el mapa')
     # filtro Estancia (cada KML)
-    est = page.locator('.map-layers .field:has-text("Sección") .select')
+    est = page.locator('.map-sel.is-sec .select')
     check(est.count() == 1, 'estancia: filtro en el mapa con 2 KML')
     est.click(); page.click('.select-opt:has-text("Los Gatos")'); page.wait_for_timeout(600)
     check(page.locator('path.sat-lot').count() == 3 and 'Casco' in page.inner_text('.leaflet-container'), 'estancia: el mapa muestra solo los lotes de esa estancia')
@@ -656,7 +656,7 @@ with sync_playwright() as p:
     sctx.grant_permissions(['geolocation']); sp.click('.geo-gate button:has-text("Permitir ubicación")'); sp.wait_for_selector('.satmap'); sp.wait_for_timeout(800)
     navs = [t.strip() for t in sp.locator('.nav .nav-item:visible').all_inner_texts()]
     check(navs == ['Inicio', 'Silos', 'Estadísticas', 'Lotes'] and sp.title() == 'Acopia · Inicio' and sp.locator('.avatar-btn').count() == 1, f'supervisor: menú del celular con Estadísticas y perfil en el avatar {navs}')
-    check(sp.locator('.map-layers .field:has-text("Sección")').count() == 0 and sp.locator('path.sat-lot').count() == 3, 'supervisor: solo ve los lotes de su estancia, sin filtro')
+    check(sp.locator('.map-sel.is-sec').count() == 0 and sp.locator('path.sat-lot').count() == 3, 'supervisor: solo ve los lotes de su estancia, sin filtro')
     ab = sp.locator('.nav-add').bounding_box(); nb = sp.locator('.nav').bounding_box()
     check(ab['width'] >= 50 and ab['y'] >= nb['y'] - 8 and ab['y'] + ab['height'] <= nb['y'] + nb['height'], f'supervisor: botón + en la misma línea del menú, sin cortarse ({ab["width"]:.0f}px, {ab["y"] - nb["y"]:.0f}px)')
     sp.click('.nav-add'); sp.wait_for_selector('.cap-lots')

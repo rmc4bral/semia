@@ -18,6 +18,20 @@ function updClip(m, pane, polys) {
 const fmtD = d => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Encuadre inicial: el grupo de campos más grande (lotes a menos de ~8 km entre sí).
+// Los campos que están en otros lugares no achican todo el mapa: se ven eligiendo su sección.
+function mainCluster(lotLLs) {
+  if (lotLLs.length < 2) return null;
+  const c = lotLLs.map(ll => { let la = 0, lo = 0; ll.forEach(p => { la += p[0]; lo += p[1]; }); return [la / ll.length, lo / ll.length]; });
+  const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.32, (a[1] - b[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180));
+  const grp = c.map((_, i) => i), find = i => (grp[i] === i ? i : (grp[i] = find(grp[i])));
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) if (km(c[i], c[j]) < 8) grp[find(i)] = find(j);
+  const n = {}; c.forEach((_, i) => { const r = find(i); n[r] = (n[r] || 0) + 1; });
+  const best = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  if (n[best] === c.length) return null;
+  return lotLLs.filter((_, i) => find(i) === best).flat();
+}
+
 export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, onSelectLot, selectedSilo, onSelectSilo, pickMode, onPick, gps, onNeedGeoref, editing, onVertexMove, onInsertVertex, onSelectVertex, overlays = [], overlayOpacity = 1, mapEdit, onMapCorners, capture, moving, onMoveDraft, fitKey = '' }) {
   const el = useRef(null), map = useRef(null), layers = useRef({}), fitted = useRef(false), editFit = useRef(null), lastFit = useRef(null);
   const cb = useRef({}); cb.current = { onUserPan, onSelectLot, onSelectSilo, onPick, pickMode, geo, selectedLot, editing, onVertexMove, onInsertVertex, onSelectVertex, onMapCorners, mapEdit, onMoveDraft };
@@ -59,8 +73,9 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
     if (!geo) { lotLL.current = []; updClip(map.current, colorEl.current, []); return; }
     const all = [];
     const src = editing ? editing.geom.lots.filter(gl => data.lots.some(l => l.id === gl.id)).map(gl => { const o = data.lots.find(l => l.id === gl.id); return { ...o, poly: gl.poly, subs: gl.subs.map(s => ({ ...(o.subs || []).find(x => x.id === s.id), poly: s.poly })) }; }) : data.lots;
+    const lotLLs = [];
     src.forEach(l => {
-      const ll = l.poly.map(p => geo.toLatLng(p)); all.push(...ll);
+      const ll = l.poly.map(p => geo.toLatLng(p)); all.push(...ll); lotLLs.push(ll);
       const sel = editing ? l.id === editing.lot : l.id === selectedLot;
       const pg = L.polygon(ll, { className: `sat-lot ${sel ? 'is-sel' : ''} ${editing && !sel ? 'is-dim' : ''} ${typeof l.num === 'string' ? 'is-casco' : ''}`, weight: sel ? 2 : 1, fillOpacity: sel ? (editing ? 0.1 : 0.16) : 0, interactive: !editing });
       if (!editing) {
@@ -72,7 +87,7 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       l.subs?.forEach(s => g.addLayer(L.polygon(s.poly.map(p => geo.toLatLng(p)), { className: 'sat-sub', weight: 1, fill: false, interactive: false, dashArray: '4 4' })));
     });
     lotLL.current = src.map(l => l.poly.map(p => geo.toLatLng(p)));
-    if ((!fitted.current || lastFit.current !== fitKey) && all.length && !editing) { map.current.fitBounds(L.latLngBounds(all), { padding: [14, 14] }); fitted.current = true; lastFit.current = fitKey; }
+    if ((!fitted.current || lastFit.current !== fitKey) && all.length && !editing) { map.current.fitBounds(L.latLngBounds(mainCluster(lotLLs) || all), { padding: [14, 14] }); fitted.current = true; lastFit.current = fitKey; }
     updClip(map.current, colorEl.current, lotLL.current);
   }, [geo, data.lots, selectedLot, editing, fitKey]);
 

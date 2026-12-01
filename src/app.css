@@ -1728,3 +1728,35 @@ path.sat-dot { cursor: pointer; filter: none; }
   .set-page > .set-group { break-inside: avoid; margin-bottom: 12px; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; }
   .set-page > :not(.set-group) { column-span: all; margin-bottom: 12px; }
 }
+
+/* ---------- Inicio: filtros del mapa (solo los desplegables, semitransparentes) ---------- */
+.map-filters { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.map-filters > * { pointer-events: auto; }
+.map-sel { width: 220px; max-width: calc(50vw - 24px); }
+.map-sel .select { height: 40px; border: 0 !important; background: rgba(23, 23, 23, .62) !important; color: #FAFAFA; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+:root[data-theme='light'] .map-sel .select { background: rgba(247, 250, 245, .72) !important; color: #16301F; box-shadow: inset 0 0 0 1px rgba(22, 48, 31, .14); }
+.map-sel .select .ic { color: inherit; opacity: .75; }
+.map-sel.is-set .select { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ---------- Inicio en la computadora: indicadores comprimidos sobre el mapa y panel lateral a todo el alto ---------- */
+@media (min-width: 1024px) {
+  .dash { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'greet greet' 'kpis side' 'map side'; column-gap: 14px; row-gap: 14px; }
+  .dash > .greet { grid-area: greet; }
+  .dash > .kpis { grid-area: kpis; }
+  .dash-body { display: contents; }
+  .dash-body > .map-card { grid-area: map; min-height: 0; }
+  .dash-body > .side-panel { grid-area: side; min-height: 0; }
+  .dash .kpi, .dash .kpi:first-child, .dash .kpi:nth-child(n+4) { padding: 12px 14px; column-gap: 10px; }
+  .dash .kpi-v { font-size: 28px; }
+}
+/* panel lateral de Inicio: filas compactas (ID, prioridad, lote · variedad · humedad y toneladas) */
+.side-panel .silo-row-main > .muted:nth-child(3) { display: none; }
+.side-panel .silo-row { padding-top: 12px; padding-bottom: 12px; }
+@media (min-width: 1500px) { .dash { grid-template-columns: minmax(0, 1fr) 400px; } }
+/* filtros del mapa en el celular: se reparten el ancho sin cortar el texto */
+.map-filters { flex-wrap: nowrap; max-width: 100%; }
+.map-sel { flex: 0 1 240px; width: auto; min-width: 0; max-width: none; }
+/* el filtro conserva su etiqueta (accesible) pero en el mapa solo se ve el desplegable */
+.map-sel { gap: 0; }
+.map-sel > .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

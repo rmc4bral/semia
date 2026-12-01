@@ -296,6 +296,14 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   const live = ss => (ss.silos.some(x => x.fin || x.inicio) ? { ...ss, silos: ss.silos.filter(x => !x.fin && !x.inicio) } : ss);
   const liveShown = useMemo(() => live(shownState), [shownState]); // eslint-disable-line
   const liveAll = useMemo(() => live(state), [state]); // eslint-disable-line
+  // filtro de variedad del tablero de Inicio (mapa, indicadores y últimos registros)
+  const [varSel, setVarSel] = useState('all');
+  const varOpts = useMemo(() => {
+    const n = {}; liveShown.silos.forEach(x => { if (x.grano) n[x.grano] = (n[x.grano] || 0) + 1; });
+    return [{ value: 'all', label: 'Todas las variedades' }, ...Object.keys(n).sort((a, b) => a.localeCompare(b, 'es')).map(v => ({ value: v, label: v, meta: `${n[v]} ${n[v] === 1 ? 'bolsa' : 'bolsas'}` }))];
+  }, [liveShown]);
+  const effVar = varOpts.some(o => o.value === varSel) ? varSel : 'all';
+  const dashState = useMemo(() => (effVar === 'all' ? liveShown : { ...liveShown, silos: liveShown.silos.filter(x => x.grano === effVar) }), [liveShown, effVar]);
   const estOpts = [{ value: 'all', label: 'Todas las secciones', meta: `${state.lots.length} lotes` }, ...estList.map(e => ({ value: e.id, label: e.nombre, meta: `${e.sigla} · ${e.n} lotes` }))];
   const maps = state.maps || [];
   useEffect(() => {
@@ -593,11 +601,14 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         {tab === 'mapa' && (
           <div className="dash">
             {(() => { const g = greeting(splitName(me).nombre || me.user); return <p className="greet">{g.g}{g.first ? <>, <b>{g.first}</b></> : ''}</p>; })()}
-            <Kpis state={liveShown} />
+            <Kpis state={dashState} />
             <div className="dash-body">
               <div className="card map-card">
                 {!shape && !mapEdit && !cap && <div className="map-top">
-                  {estFilterOpts && <div className="map-layers"><Field label="Sección" className="map-filter"><Select value={effEst} onChange={setEstId} options={estOpts} /></Field></div>}
+                  <div className="map-filters" role="group" aria-label="Filtros del mapa">
+                    {estFilterOpts && <Field label="Sección" className={`map-sel is-sec ${effEst !== 'all' ? 'is-set' : ''}`}><Select value={effEst} onChange={setEstId} options={estOpts} /></Field>}
+                    {varOpts.length > 1 && <Field label="Variedad" className={`map-sel is-var ${effVar !== 'all' ? 'is-set' : ''}`}><Select value={effVar} onChange={setVarSel} options={varOpts} /></Field>}
+                  </div>
                   {maps.length > 0 && (
                     <div className="map-layers">
                       <Field label="Mapa a mostrar" className="map-filter"><Select value={effFilter} onChange={setMapFilter} options={[
@@ -609,7 +620,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
                     </div>
                   )}
                 </div>}
-                <SatMap nav={navData} onUserPan={() => setNav(n => (n && n.follow ? { ...n, follow: false } : n))} data={liveShown} silos={liveShown.silos} geo={geo} fitKey={effEst} selectedLot={selLot} onSelectLot={setSelLot} selectedSilo={selSilo}
+                <SatMap nav={navData} onUserPan={() => setNav(n => (n && n.follow ? { ...n, follow: false } : n))} data={dashState} silos={dashState.silos} geo={geo} fitKey={effEst} selectedLot={selLot} onSelectLot={setSelLot} selectedSilo={selSilo}
                   onSelectSilo={id => { setSelSilo(id); }} pickMode={!!pick} onPick={onPick} gps={fix} onNeedGeoref={() => isAdmin && setTab('mapas')}
                   moving={moving} onMoveDraft={onMoveDraft}
                   capture={cap?.a ? { a: [cap.a.lat, cap.a.lng] } : null} editing={shape} overlays={mapEdit ? [{ id: mapEdit.id, url: mapUrls[mapEdit.id], corners: mapEdit.corners }] : overlays} overlayOpacity={mapOpacity} mapEdit={mapEdit} onMapCorners={cs => setMapEdit(me_ => ({ ...me_, corners: cs }))} onVertexMove={onVertexMove} onInsertVertex={onInsertVertex} onSelectVertex={pt => setShape(sh => ({ ...sh, sel: pt }))} />
@@ -651,7 +662,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
                   onCancel={() => setCap(null)} onDone={finishCap} onProgress={p => setCap(c => (c ? { ...c, a: p.a } : c))} />}
               </div>
               <aside className="side-panel">
-                {lot ? <LotPanel lot={lot} state={liveAll} geo={geo} onEdit={isAdmin ? setLotEdit : null} onShape={isAdmin ? startShape : null} onSelectSilo={id => setSelSilo(id)} onOpenSilo={showCard} /> : <RecentPanel state={liveShown} onSelectSilo={id => { const s = state.silos.find(x => x.id === id); if (s) { setSelLot(s.lot); setSelSilo(id); } }} />}
+                {lot ? <LotPanel lot={lot} state={liveAll} geo={geo} onEdit={isAdmin ? setLotEdit : null} onShape={isAdmin ? startShape : null} onSelectSilo={id => setSelSilo(id)} onOpenSilo={showCard} /> : <RecentPanel state={dashState} onSelectSilo={id => { const s = state.silos.find(x => x.id === id); if (s) { setSelLot(s.lot); setSelSilo(id); } }} />}
               </aside>
             </div>
           </div>

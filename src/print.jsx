@@ -253,8 +253,7 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
   const cambiarSec = v => { setSec(v); setLotF(new Set()); setQ(''); setSeq([]); setCriterio(null); };
   const lotsMapa = lotsSec.filter(l => lotF.has(l.id) || silosOrd.some(s => lotOf(s) === l));
   const ctx = ctxOn ? enSec.filter(s => lotsMapa.includes(lotOf(s)) && !seq.includes(s.id)) : [];
-  const fuera = silosOrd.filter(x => fueraDeLote(x, state));
-
+  
   /* ----- Informe de existencias: secciones (una o varias) y filtros ----- */
   const [secSel, setSecSel] = useState(() => new Set(secs.map(x => x.id)));
   const [varF, setVarF] = useState('all'), [humF, setHumF] = useState('all'), [estF, setEstF] = useState('act');
@@ -357,7 +356,7 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
   return (
     <div className="screen print-screen">
       <div className="screen-head no-print">
-        <div><h1>Informe</h1><p className="muted">Elegí el tipo de documento, armalo con los filtros y descargalo en PDF, compartilo o imprimilo.</p></div>
+        <div><h1>Informe</h1><p className="muted">Elegí el tipo de documento y armalo con los filtros.</p></div>
         <div className="row gap-s pr-acts">{onBack && <Button icon="back" onClick={onBack}>Volver</Button>}{puedeCompartir && <Button icon="upload" disabled={!hay || !!pdf} onClick={() => generar(true)}>{pdf === 'share' ? 'Preparando…' : 'Compartir'}</Button>}<Button variant="primary" icon="download" disabled={!hay || !!pdf} onClick={() => generar(false)}>{pdf === 'down' ? 'Generando PDF…' : 'Descargar PDF'}</Button><Button className="pr-print-btn" icon="printer" disabled={!hay} onClick={imprimir}>Imprimir</Button></div>
       </div>
 
@@ -410,7 +409,6 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
                   </span>
                 </div>))}
             </div>
-            {fuera.length > 0 && <p className="pr-warn" role="status"><Icon name="alert" size={15} /><span>{fuera.length === 1 ? `${fuera[0].id} está ubicada fuera de su lote` : `${fuera.length} bolsas están ubicadas fuera de su lote`}. Corregí la ubicación desde la ficha de la bolsa.</span></p>}
             <button type="button" role="checkbox" aria-checked={ctxOn} className={`check ${ctxOn ? 'is-on' : ''}`} onClick={() => setCtxOn(v => !v)}><span className="check-box">{ctxOn && <Icon name="check" size={14} />}</span>Mostrar en gris las demás bolsas del lote</button>
           </> : <>
             {secs.length > 1 && <Field label="Secciones">

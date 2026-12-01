@@ -2480,3 +2480,15 @@ path.sat-dot { cursor: pointer; filter: none; }
 .pr-count { margin: 0; }
 .pr-resvar { margin-bottom: 6px; }
 .pr-resvar .pr-sum td { border-top: 1.5px solid #16301F; }
+
+/* ---------- Contornos de lotes en blanco (no se confunden con el verde de la soja), uniones suaves ---------- */
+path.sat-lot { stroke: #fff !important; stroke-opacity: .78; stroke-linejoin: round; stroke-linecap: round; }
+path.sat-lot.is-sel { stroke: #fff !important; stroke-opacity: 1; }
+path.sat-lot.is-dim { stroke-opacity: .45; }
+path.sat-sub { stroke-linejoin: round; }
+
+/* ---------- Encabezado de cada pantalla: los botones van al lado del título, lejos de los controles de arriba ---------- */
+@media (min-width: 1024px) {
+  .screen-head { justify-content: flex-start; column-gap: 28px; }
+  .screen-head > .row, .screen-head > .btn, .screen-head > .pr-acts { margin-left: 0; }
+}

@@ -83,14 +83,14 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
     src.forEach(l => {
       const ll = l.poly.map(p => geo.toLatLng(p)); all.push(...ll); lotLLs.push(ll);
       const sel = editing ? l.id === editing.lot : l.id === selectedLot;
-      const pg = L.polygon(ll, { className: `sat-lot ${sel ? 'is-sel' : ''} ${editing && !sel ? 'is-dim' : ''} ${typeof l.num === 'string' ? 'is-casco' : ''}`, weight: sel ? 2 : 1, fillOpacity: sel ? (editing ? 0.1 : 0.16) : 0, interactive: !editing });
+      const pg = L.polygon(ll, { className: `sat-lot ${sel ? 'is-sel' : ''} ${editing && !sel ? 'is-dim' : ''} ${typeof l.num === 'string' ? 'is-casco' : ''}`, weight: sel ? 2.5 : 1.2, lineJoin: 'round', smoothFactor: editing ? 1 : 1.6, fillOpacity: sel ? (editing ? 0.1 : 0.16) : 0, interactive: !editing });
       if (!editing) {
         pg.on('click', e => { L.DomEvent.stopPropagation(e); const c = cb.current; if (c.pickMode) c.onPick(c.geo.toMap(e.latlng.lat, e.latlng.lng)); else c.onSelectLot(c.selectedLot === l.id ? null : l.id); });
         pg.bindTooltip(sel ? `<b>${esc(l.num)}</b><span> · ${esc(l.ha)} ha</span>` : `<b>${esc(l.num)}</b>`, { permanent: true, direction: 'center', className: `sat-label ${sel ? 'is-sel' : ''}` });
       }
       g.addLayer(pg);
       if (sel && editing) layers.current.editPoly = pg;
-      l.subs?.forEach(s => g.addLayer(L.polygon(s.poly.map(p => geo.toLatLng(p)), { className: 'sat-sub', weight: 1, fill: false, interactive: false, dashArray: '4 4' })));
+      l.subs?.forEach(s => g.addLayer(L.polygon(s.poly.map(p => geo.toLatLng(p)), { className: 'sat-sub', weight: 1, fill: false, interactive: false, dashArray: '4 4', smoothFactor: 1.6 })));
     });
     lotLL.current = src.map(l => l.poly.map(p => geo.toLatLng(p)));
     if (all.length && !editing) home.current = L.latLngBounds(mainCluster(lotLLs) || all);

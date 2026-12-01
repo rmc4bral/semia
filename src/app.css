@@ -1760,3 +1760,11 @@ path.sat-dot { cursor: pointer; filter: none; }
 /* el filtro conserva su etiqueta (accesible) pero en el mapa solo se ve el desplegable */
 .map-sel { gap: 0; }
 .map-sel > .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* filtros del mapa compactos: una sola línea baja, ancho según el texto */
+.map-filters { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.map-sel { flex: none; width: auto; max-width: none; }
+.map-sel .select { height: 30px; min-height: 0; padding: 0 8px 0 11px; gap: 6px; border-radius: 6px; font-size: 12.5px; font-weight: 500; }
+.map-sel .select .select-v { font-size: 12.5px; }
+.map-sel .select .ic { width: 14px; height: 14px; }
+@media (max-width: 559px) { .map-sel .select { height: 30px; font-size: 12px; } }
+@media (max-width: 559px) { .map-filters { flex-wrap: wrap; } }

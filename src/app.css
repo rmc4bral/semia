@@ -1592,3 +1592,4 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 .dev-block .geo-gate-txt { max-width: 380px; align-items: center; }
 .dev-block .geo-gate-act { width: 100%; max-width: 320px; }
 .geo-gate.dev-block { grid-template-rows: auto auto auto; align-content: center; justify-items: center; }
+@media (max-width: 1023px) { .pr-print-btn { display: none; } }

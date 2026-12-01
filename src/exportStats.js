@@ -18,10 +18,10 @@ const H = v => ({ v, s: 'h' }), B = v => ({ v, s: 'b' }), D1 = v => ({ v: r1(v),
 export function statsWorkbook(state, { completa, ciclo, finalizadas, filtros, me }) {
   const { inEst, est, estNombre, grano, rango } = filtros || {};
   // qué bolsas entran: alcance (completa o filtros) + ciclo + estado
-  const inCiclo = s => !ciclo || enRango(s.creadoEn, ciclo) || (s.fin && enRango(s.fin, ciclo));
-  const silos = state.silos.filter(s => (completa || ((!inEst || inEst(siloLot(s, state.lots))) && (!grano || grano === 'all' || s.grano === grano) && (!rango || enRango(s.creadoEn, rango) || (s.fin && enRango(s.fin, rango)))))
-    && inCiclo(s) && (finalizadas || !s.fin)).sort((a, b) => a.id.localeCompare(b.id));
-  const stock = silos.filter(s => !s.fin), desp = silos.filter(s => s.fin);
+  const inCiclo = s => !ciclo || enRango(s.creadoEn, ciclo) || ((s.fin || s.inicio) && enRango(s.fin || s.inicio, ciclo));
+  const silos = state.silos.filter(s => (completa || ((!inEst || inEst(siloLot(s, state.lots))) && (!grano || grano === 'all' || s.grano === grano) && (!rango || enRango(s.creadoEn, rango) || ((s.fin || s.inicio) && enRango(s.fin || s.inicio, rango)))))
+    && inCiclo(s) && (finalizadas || (!s.fin && !s.inicio))).sort((a, b) => a.id.localeCompare(b.id));
+  const stock = silos.filter(s => !s.fin && !s.inicio), desp = silos.filter(s => s.fin || s.inicio);
   const stockT = stock.reduce((a, s) => a + T(s.kg), 0), despT = desp.reduce((a, s) => a + T(s.kg), 0);
   const conHum = stock.filter(s => s.hum != null), w = conHum.reduce((a, s) => a + (+s.kg || 1), 0);
   const humAvg = w ? conHum.reduce((a, s) => a + s.hum * (+s.kg || 1), 0) / w : null;
@@ -73,7 +73,7 @@ export function statsWorkbook(state, { completa, ciclo, finalizadas, filtros, me
 
   // --- Por mes: embolsado y despachado ---
   const m = {};
-  silos.forEach(s => { const k = (dayOf(s.creadoEn) || '').slice(0, 7); if (k) (m[k] = m[k] || { e: 0, en: 0, d: 0, dn: 0 }), m[k].e += T(s.kg), m[k].en++; if (s.fin) { const f = s.fin.slice(0, 7); (m[f] = m[f] || { e: 0, en: 0, d: 0, dn: 0 }); m[f].d += T(s.kg); m[f].dn++; } });
+  silos.forEach(s => { const k = (dayOf(s.creadoEn) || '').slice(0, 7); if (k) (m[k] = m[k] || { e: 0, en: 0, d: 0, dn: 0 }), m[k].e += T(s.kg), m[k].en++; if (s.fin || s.inicio) { const f = (s.fin || s.inicio).slice(0, 7); (m[f] = m[f] || { e: 0, en: 0, d: 0, dn: 0 }); m[f].d += T(s.kg); m[f].dn++; } });
   const mes = [[H('Mes'), H('Bolsas embolsadas'), H('Embolsado (t)'), H('Bolsas despachadas'), H('Despachado (t)')]];
   Object.keys(m).sort().forEach(k => { const [y, mo] = k.split('-').map(Number); mes.push([`${MES[mo - 1]} ${y}`, I(m[k].en), D1(m[k].e), I(m[k].dn), D1(m[k].d)]); });
 

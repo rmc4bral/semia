@@ -291,7 +291,8 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   const inEst = useMemo(() => estanciaFilter(state, effEst), [state.georef, effEst]); // eslint-disable-line
   const lots = state.lots;
   const shownState = useMemo(() => (effEst === 'all' ? state : { ...state, lots: state.lots.filter(inEst), silos: state.silos.filter(s => inEst(siloLot(s, state.lots))) }), [state, effEst, inEst]);
-  const live = ss => (ss.silos.some(x => x.fin) ? { ...ss, silos: ss.silos.filter(x => !x.fin) } : ss);
+  // stock activo: una bolsa con despacho marcado (en extracción o finalizada) pasa al historial y sale del mapa y de los totales
+  const live = ss => (ss.silos.some(x => x.fin || x.inicio) ? { ...ss, silos: ss.silos.filter(x => !x.fin && !x.inicio) } : ss);
   const liveShown = useMemo(() => live(shownState), [shownState]); // eslint-disable-line
   const liveAll = useMemo(() => live(state), [state]); // eslint-disable-line
   const estOpts = [{ value: 'all', label: 'Todas las secciones', meta: `${state.lots.length} lotes` }, ...estList.map(e => ({ value: e.id, label: e.nombre, meta: `${e.sigla} · ${e.n} lotes` }))];
@@ -519,12 +520,12 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     { k: 'usuarios', label: 'Usuarios', icon: 'users', desk: true }, { k: 'ajustes', label: 'Ajustes', icon: 'gear', desk: true }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
   ] : [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
-    { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'perfil', label: 'Perfil', icon: 'user' },
+    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
   ];
   // menús que el rol no puede ver vuelven a Inicio
-  useEffect(() => { if (!isAdmin && ['usuarios', 'ajustes', 'mapas', 'estadisticas'].includes(tab)) setTab('mapa'); }, [tab, isAdmin]); // eslint-disable-line
+  useEffect(() => { if (!isAdmin && ['usuarios', 'ajustes', 'mapas'].includes(tab)) setTab('mapa'); }, [tab, isAdmin]); // eslint-disable-line
   // pestaña del navegador: solo «Acopia · menú activo»
-  const tabLabel = tab === 'imprimir' ? 'Imprimir' : (tabs.find(t => t.k === tab) || {}).label;
+  const tabLabel = tab === 'imprimir' ? 'Informe' : (tabs.find(t => t.k === tab) || {}).label;
   useEffect(() => { document.title = tabLabel ? `Acopia · ${tabLabel}` : 'Acopia'; }, [tabLabel]);
   function goTab(k) { setTab(k); setPick(null); if (k !== 'mapa') { setShape(null); setMapEdit(null); setCap(null); } }
   const lot = lots.find(l => l.id === selLot);
@@ -537,7 +538,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         <div className="top-act">
           <span className={`gps-chip ${fix && !gpsErr ? (fix.acc <= 5 ? 'is-good' : fix.acc <= 15 ? 'is-mid' : 'is-bad') : 'is-off'}`} title={gpsLabel}><Icon name="gps" size={15} /><span>{gpsLabel}</span></span>
           <button type="button" className="round-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Cambiar tema"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
-          {isAdmin && <button type="button" className={`round-btn avatar-btn ${['perfil', 'usuarios', 'ajustes', 'mapas'].includes(tab) ? 'is-on' : ''}`} onClick={() => goTab('perfil')} aria-label="Perfil" title={`${me.nombre} · Perfil`}>{(me.nombre || me.user).slice(0, 1).toUpperCase()}</button>}
+          {<button type="button" className={`round-btn avatar-btn ${['perfil', 'usuarios', 'ajustes', 'mapas'].includes(tab) ? 'is-on' : ''}`} onClick={() => goTab('perfil')} aria-label="Perfil" title={`${me.nombre} · Perfil`}>{(me.nombre || me.user).slice(0, 1).toUpperCase()}</button>}
         </div>
       </header>
 
@@ -624,7 +625,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         )}
         {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} inEst={inEst} onBack={() => setTab('silos')} />}
         {tab === 'silos' && <SilosScreen state={state} me={me} store={store} onState={setState} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
-        {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
+        {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : onSetEst ? estOpts.filter(o => o.value !== 'all') : null} onEst={estFilterOpts ? setEstId : onSetEst} inEst={inEst} onOpenSilo={showCard} />}
         {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : onSetEst ? estOpts.filter(o => o.value !== 'all') : null} onEst={estFilterOpts ? setEstId : onSetEst} inEst={inEst} />}
         {tab === 'mapas' && <MapsScreen state={state} me={me} job={mapJob} onPick={startMapJob} onCancel={cancelMapJob} onSend={sendMapJob}
           onJobChange={patch => setMapJob(j => (j ? { ...j, ...patch } : j))}

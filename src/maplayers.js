@@ -42,6 +42,7 @@ function loadLib(src, global, nombre) {
 }
 export const loadTiffLib = () => loadLib('tiff.js', 'SemiaTiff', 'GeoTIFF');
 export const loadPdfLib = () => loadLib('pdf.js', 'SemiaPdf', 'PDF');
+export const loadInformeLib = () => loadLib('informe.js', 'AcopiaInforme', 'PDF del informe');
 
 export const isTiff = f => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
 export const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';

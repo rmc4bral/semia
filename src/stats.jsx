@@ -124,7 +124,7 @@ function ExcelModal({ state, me, filtros, resumen, onClose }) {
         <Field label="Ciclo (opcional)" className="span-2" hint="Campaña o período: entran las bolsas embolsadas o despachadas dentro del ciclo.">
           <DateRange value={ciclo} onChange={setCiclo} presets={campanias(3)} allLabel="Sin ciclo" />
         </Field>
-        <Field label="Bolsas finalizadas" className="span-2">
+        <Field label="Bolsas despachadas" className="span-2">
           <button type="button" role="checkbox" aria-checked={fin} className={`check ${fin ? 'is-on' : ''}`} onClick={() => setFin(v => !v)}>
             <span className="check-box">{fin && <Icon name="check" size={14} />}</span>Incluir las bolsas ya despachadas
           </button>
@@ -139,8 +139,10 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
   const inRange = iso => { const d = dayOf(iso); return !rango || (d && d >= rango.desde && d <= (rango.hasta || rango.desde)); };
   const base = useMemo(() => state.silos.filter(s => inEst(siloLot(s, state.lots)) && (grano === 'all' || s.grano === grano)), [state.silos, state.lots, inEst, grano]);
   const emb = useMemo(() => base.filter(s => inRange(s.creadoEn)), [base, rango]); // eslint-disable-line
-  const stock = emb.filter(s => !s.fin), ext = stock.filter(s => s.inicio);
-  const desp = base.filter(s => s.fin && inRange(s.fin));
+  // en stock: sin despacho marcado · despachadas: en extracción o finalizadas (historial)
+  const salidaDe = s => s.fin || s.inicio;
+  const stock = emb.filter(s => !salidaDe(s)), ext = base.filter(s => s.inicio && !s.fin && inRange(s.inicio));
+  const desp = base.filter(s => salidaDe(s) && inRange(salidaDe(s)));
   const stockT = sumT(stock), despT = sumT(desp);
   // humedad promedio ponderada por kilos (si falta el peso, cuenta como una bolsa más)
   const conHum = stock.filter(s => s.hum != null);
@@ -157,7 +159,7 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
   const meses = useMemo(() => {
     const m = {};
     emb.forEach(s => { const k = (dayOf(s.creadoEn) || '').slice(0, 7); if (k) (m[k] = m[k] || { emb: 0, desp: 0 }).emb += t(s.kg); });
-    desp.forEach(s => { const k = s.fin.slice(0, 7); (m[k] = m[k] || { emb: 0, desp: 0 }).desp += t(s.kg); });
+    desp.forEach(s => { const k = salidaDe(s).slice(0, 7); (m[k] = m[k] || { emb: 0, desp: 0 }).desp += t(s.kg); });
     const keys = Object.keys(m).sort();
     if (!keys.length) return [];
     const out = [], [y0, m0] = keys[0].split('-').map(Number), [y1, m1] = keys[keys.length - 1].split('-').map(Number);
@@ -181,11 +183,11 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
       </div>
 
       <div className="st-kpis" key={'k' + k}>
-        <div className="st-kpi"><span>Silobolsas en stock</span><b><Num v={stock.length} /></b><small className="muted">{ext.length ? `${ext.length} en extracción · ` : ''}{lotsWithSilos} lotes</small></div>
+        <div className="st-kpi"><span>Silobolsas en stock</span><b><Num v={stock.length} /></b><small className="muted">{lotsWithSilos} lotes</small></div>
         <div className="st-kpi"><span>Stock total</span><b><Num v={stockT} d={1} /> <em>t</em></b><small className="muted">{fmtNum(stockT * 1000)} kg</small></div>
         <div className="st-kpi"><span>Variedades</span><b><Num v={variedades.filter(v => v.k !== 'Sin grano').length} /></b><small className="muted">{variedades.slice(0, 3).map(v => v.k).join(' · ') || '—'}</small></div>
         <div className="st-kpi"><span>Humedad promedio</span><b>{humAvg != null ? <><Num v={humAvg} d={1} /> <em>%</em></> : '—'}</b><small className="muted">{conHum.length ? `Ponderada por kg · ${conHum.length} de ${stock.length} medidas` : 'Sin mediciones'}</small></div>
-        <div className="st-kpi"><span>Despachado</span><b><Num v={despT} d={1} /> <em>t</em></b><small className="muted">{desp.length} bolsa{desp.length === 1 ? '' : 's'} finalizada{desp.length === 1 ? '' : 's'}</small></div>
+        <div className="st-kpi"><span>Despachado</span><b><Num v={despT} d={1} /> <em>t</em></b><small className="muted">{desp.length} bolsa{desp.length === 1 ? '' : 's'}{ext.length ? ` · ${ext.length} en extracción` : ''}</small></div>
       </div>
 
       <div className="st-grid" key={'g' + k}>

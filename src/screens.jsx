@@ -160,8 +160,8 @@ const ORDEN = {
 };
 const ORDEN_OPTS = [{ value: 'prio', label: 'Prioridad', meta: 'Alta primero, luego menor humedad' }, { value: 'kg', label: 'Mayor kg' }, { value: 'fecha', label: 'Recientes' }, { value: 'id', label: 'Número' }];
 
-const EST_OPTS = [{ value: 'vivas', label: 'Activas', meta: 'Incluye en extracción' }, { value: 'ext', label: 'En extracción' }, { value: 'fin', label: 'Finalizadas' }, { value: 'all', label: 'Todas' }];
-const EST_OK = { vivas: e => e !== 'fin', ext: e => e === 'ext', fin: e => e === 'fin', all: () => true };
+const EST_OPTS = [{ value: 'vivas', label: 'Activas', meta: 'En stock, sin despacho' }, { value: 'desp', label: 'Despachadas', meta: 'Historial: en extracción o finalizadas' }, { value: 'ext', label: 'En extracción' }, { value: 'fin', label: 'Finalizadas' }, { value: 'all', label: 'Todas' }];
+const EST_OK = { vivas: e => e === 'act', desp: e => e !== 'act', ext: e => e === 'ext', fin: e => e === 'fin', all: () => true };
 
 export function SilosScreen({ state, me, store, onState, onOpenSilo, onDespacho, onPrint, onExportCsv, onExportKml, est = 'all', estOpts, onEst, inEst = () => true }) {
   const [q, setQ] = useState(''), [lote, setLote] = useState('all'), [grano, setGrano] = useState('all'), [hum, setHum] = useState('all'), [prio, setPrio] = useState('all'), [orden, setOrden] = useState('prio'), [estado, setEstado] = useState('vivas');
@@ -177,7 +177,7 @@ export function SilosScreen({ state, me, store, onState, onOpenSilo, onDespacho,
       .sort(ORDEN[orden]);
   }, [state.silos, q, lote, grano, hum, prio, orden, estado, inEst]);
   const nEst = state.silos.filter(s => inEst(siloLot(s, state.lots)) && EST_OK[estado](estadoOf(s))).length;
-  const nFin = state.silos.filter(s => s.fin && inEst(siloLot(s, state.lots))).length;
+  const nFin = state.silos.filter(s => (s.fin || s.inicio) && inEst(siloLot(s, state.lots))).length;
   const lotOpts = [{ value: 'all', label: 'Todos' }, ...state.lots.filter(l => isSiloLot(l) && inEst(l)).map(l => ({ value: l.id, label: `Lote ${l.num}`, meta: estanciaNombre(l, state) }))];
   const picked = list.filter(x => sel.has(x.id));
   const showSel = canBulk && (wide || selMode);
@@ -188,8 +188,8 @@ export function SilosScreen({ state, me, store, onState, onOpenSilo, onDespacho,
   return (
     <div className="screen">
       <div className="screen-head">
-        <div><h1>Silobolsas</h1><p className="muted">{list.length} de {nEst} {estado === 'fin' ? 'finalizadas' : estado === 'all' ? 'en total' : estado === 'ext' ? 'en extracción' : 'activas'} · {fmtTon(sumKg(list))}{estado === 'vivas' && nFin ? ` · ${nFin} finalizada${nFin === 1 ? '' : 's'}` : ''}{nFiltros > 0 && <button type="button" className="clear-f" onClick={limpiar}><Icon name="close" size={13} />Quitar {nFiltros} filtro{nFiltros === 1 ? '' : 's'}</button>}</p></div>
-        {(onPrint || onExportKml || onExportCsv || canBulk) && <div className="row gap-s">{canBulk && !wide && <Button icon="check" className={selMode ? 'is-on' : ''} onClick={() => (selMode ? endSel() : setSelMode(true))}>{selMode ? 'Listo' : 'Seleccionar'}</Button>}{onPrint && <Button icon="map" onClick={onPrint}>Imprimir posición</Button>}{onExportKml && <Button icon="download" onClick={onExportKml}>KML</Button>}{onExportCsv && <Button icon="download" onClick={onExportCsv}>CSV</Button>}</div>}
+        <div><h1>Silobolsas</h1><p className="muted">{list.length} de {nEst} {estado === 'fin' ? 'finalizadas' : estado === 'all' ? 'en total' : estado === 'ext' ? 'en extracción' : estado === 'desp' ? 'despachadas' : 'activas'} · {fmtTon(sumKg(list))}{estado === 'vivas' && nFin ? ` · ${nFin} despachada${nFin === 1 ? '' : 's'} en el historial` : ''}{nFiltros > 0 && <button type="button" className="clear-f" onClick={limpiar}><Icon name="close" size={13} />Quitar {nFiltros} filtro{nFiltros === 1 ? '' : 's'}</button>}</p></div>
+        {(onPrint || onExportKml || onExportCsv || canBulk) && <div className="row gap-s">{canBulk && !wide && <Button icon="check" className={selMode ? 'is-on' : ''} onClick={() => (selMode ? endSel() : setSelMode(true))}>{selMode ? 'Listo' : 'Seleccionar'}</Button>}{onPrint && <Button icon="map" onClick={onPrint}>Informe PDF</Button>}{onExportKml && <Button icon="download" onClick={onExportKml}>KML</Button>}{onExportCsv && <Button icon="download" onClick={onExportCsv}>CSV</Button>}</div>}
       </div>
       <div className={`filters ${estOpts ? 'has-est' : ''}`}>
         {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" active={est !== 'all'} value={est} options={estOpts} onChange={v => { onEst(v); setLote('all'); }} /></Field>}

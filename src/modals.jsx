@@ -62,13 +62,16 @@ export function SiloModal({ draft, state, me, geo, store, onClose, onSaved, onRe
     else setF(x => ({ ...x, id: draft.prevId }));
   }, [f.lot]); // eslint-disable-line
 
-  const free = !!f.map2 || !Number.isFinite(f.t); // ubicado por GPS: no se pega al borde
+  const free = !!f.map2 || !Number.isFinite(f.t); // bolsa de dos puntos: sin posición t sobre el borde
   const changeLot = lid => {
     const l = state.lots.find(x => x.id === lid); if (!l) return;
-    if (free) { setF(x => ({ ...x, lot: lid, lote: l.num, fuera: false })); return; }
+    // la bolsa siempre queda sobre el contorno del lote elegido (cabecera y cola, si las tiene)
+    const r2 = v => Math.round(v * 100) / 100;
     const base = f.rawMap || f.map;
-    const sn = base ? snapToBorder(base, l.poly) : null;
-    setF(x => ({ ...x, lot: lid, lote: l.num, ...(sn ? { map: sn.point, t: sn.t, ang: sn.angle } : {}) }));
+    const sn = base ? snapToBorder(base, l.poly) : null, sn2 = f.map2 ? snapToBorder(f.map2, l.poly) : null;
+    const ll = p => (geo && p ? geo.toLatLng(p).map(v => +v.toFixed(7)) : null);
+    setF(x => ({ ...x, lot: lid, lote: l.num, fuera: false,
+      ...(sn ? { map: sn.point.map(r2), latlng: ll(sn.point) || x.latlng, ...(sn2 ? { map2: sn2.point.map(r2), latlng2: ll(sn2.point) || x.latlng2 } : { t: sn.t, ang: sn.angle }) } : {}) }));
   };
 
   const pickFile = async e => {
@@ -154,8 +157,8 @@ export function SiloModal({ draft, state, me, geo, store, onClose, onSaved, onRe
             <div className="loc-box">
               <Icon name={f.origen === 'gps' ? 'gps' : 'pin'} size={18} />
               <div className="loc-txt">
-                {f.origen === 'gps' && f.gps ? <span>GPS ±{fmtNum(f.gps.acc)} m{free ? ' · punto medido' : ` · ajustado al borde del lote ${f.lote}`}</span>
-                  : <span>Marcado en el mapa · {free ? 'punto libre' : `borde del lote ${f.lote}`}</span>}
+                {f.origen === 'gps' && f.gps ? <span>GPS ±{fmtNum(f.gps.acc)} m · sobre el contorno del lote {f.lote}</span>
+                  : <span>Marcado en el mapa · sobre el contorno del lote {f.lote}</span>}
                 {geo && f.map && <span className="muted small mono">{geo.toLatLng(f.map).map(v => v.toFixed(6)).join(', ')}</span>}
               </div>
             </div>

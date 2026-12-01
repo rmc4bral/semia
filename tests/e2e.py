@@ -13,6 +13,16 @@ A = []; b = []
 for (x, y), (u, v) in zip(src, dst):
     A += [[x, y, 1, 0, 0, 0, -u*x, -u*y], [0, 0, 0, x, y, 1, -v*x, -v*y]]; b += [u, v]
 h = np.linalg.solve(np.array(A), np.array(b)); H = np.append(h, 1).reshape(3, 3)
+def dborde(p, poly):
+    """distancia de un punto al contorno de un polígono (unidades del plano)"""
+    best = 1e18
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        dx, dy = b[0] - a[0], b[1] - a[1]; L2 = dx * dx + dy * dy or 1
+        k = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2))
+        best = min(best, ((p[0] - a[0] - dx * k) ** 2 + (p[1] - a[1] - dy * k) ** 2) ** .5)
+    return best
+
 def latlng(p):
     w = H[2] @ [p[0], p[1], 1]; return ((H[1] @ [p[0], p[1], 1]) / w, (H[0] @ [p[0], p[1], 1]) / w)
 lot16 = next(l for l in data['lots'] if l['num'] == 16)
@@ -204,18 +214,19 @@ with sync_playwright() as p:
         check(st['silos'][1]['kg'] == 150000, f'{tag}: kg con separador de miles')
         s1 = st['silos'][0]
         check(s1.get('map2') and 55 <= (s1.get('largo') or 0) <= 72 and s1['gps2']['acc'] == 4, f'{tag}: bolsa A-B guardada ({s1.get("largo")} m)')
-        check(abs(s1['latlng'][0] - (la + 0.001)) < 1e-6 and abs(s1['latlng'][1] - lo) < 1e-6, f'{tag}: cabecera en la coordenada medida')
-        check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is None, f'{tag}: punto único libre (sin pegar al borde)')
+        L16 = next(l for l in st['lots'] if l['num'] == 16)['poly']
+        check(abs(s1['gps']['lat'] - (la + 0.001)) < 1e-6 and abs(s1['gps']['lng'] - lo) < 1e-6 and dborde(s1['map'], L16) < 0.05 and dborde(s1['map2'], L16) < 0.05, f'{tag}: cabecera y cola sobre el contorno del lote (GPS medido guardado aparte)')
+        check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is not None and dborde(st['silos'][1]['map'], L16) < 0.05, f'{tag}: punto único sobre la línea del contorno ({dborde(st["silos"][1]["map"], L16):.2f})')
         check(page.locator('path.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0, f'{tag}: silos en satélite como puntos blancos')
         check('RB16002' in page.inner_text('.silo-bar') and '150.000' in page.inner_text('.silo-bar'), f'{tag}: la ficha rápida muestra ID y KG')
-        # mover silo (punto libre): se desplaza donde se suelta
+        # mover silo: se desplaza y vuelve a la línea del contorno
         page.click('.silo-bar button:has-text("Mover")'); page.wait_for_selector('.move-handle')
         before = st['silos'][1]['map']
         hb = page.locator('.move-handle').bounding_box(); cx, cy = hb['x'] + hb['width'] / 2, hb['y'] + hb['height'] / 2
         page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx + 40, cy + 25, steps=8); page.mouse.up(); page.wait_for_timeout(300)
         page.click('.map-banner .btn-primary'); page.wait_for_timeout(500)
         after = next(s for s in page.request.get(URL + '/api.php?action=state').json()['state']['silos'] if s['id'] == 'RB16002')
-        check(np.hypot(after['map'][0] - before[0], after['map'][1] - before[1]) > 1 and after['t'] is None, f'{tag}: silo movido libremente')
+        check(np.hypot(after['map'][0] - before[0], after['map'][1] - before[1]) > 1 and dborde(after['map'], L16) < 0.05, f'{tag}: silo movido y otra vez sobre el contorno')
         # ajuste manual de la forma del lote 16 sobre el satélite
         btn = '.side-panel button:has-text("Ajustar forma")' if vp[0] > 500 else '.lot-bar button:has-text("Ajustar")'
         mb = page.locator('.satmap-el').bounding_box(); page.mouse.click(mb['x'] + 12, mb['y'] + mb['height'] - 12); page.wait_for_timeout(300)
@@ -377,7 +388,7 @@ with sync_playwright() as p:
     page.click('.kb-done'); page.wait_for_selector('.kb-num', state='detached'); page.click('.modal .prio-pick .pick.is-media'); page.click('.modal-foot .btn-primary'); page.wait_for_selector('.modal', state='detached')
     s_ = page.request.get(URL + '/api.php?action=state').json()['state']['silos'][0]
     check(s_.get('hum') == 14.5 and s_.get('prio') == 'media', f"silo: humedad al embolsar y prioridad media ({s_.get('hum')}, {s_.get('prio')})")
-    check(mdist(s_['latlng2'], (-35.9455, -60.3852)) < 0.5 and 50 < s_['largo'] < 62, f"kml: cola y largo exactos ({s_['largo']} m)")
+    check(mdist((s_['gps2']['lat'], s_['gps2']['lng']), (-35.9455, -60.3852)) < 0.5 and 50 < s_['largo'] < 62, f"kml: cola medida y largo exactos ({s_['largo']} m)")
     # saludo según la hora y navegación GPS
     g = page.inner_text('.greet')
     check(any(g.startswith(x) for x in ('Buenos días', 'Buenas tardes', 'Buenas noches')) and ', ' in g, f'inicio: saludo según la hora ({g})')

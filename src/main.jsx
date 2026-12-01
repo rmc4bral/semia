@@ -366,10 +366,14 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   }, [state.silos]);
 
   // Marcado en el mapa: punto libre donde se tocó (el lote es el que lo contiene, o el más cercano)
+  // La silobolsa va SIEMPRE sobre el contorno del lote: cualquier punto (clic, GPS o arrastre) se lleva a la línea del borde más cercana
+  const r2 = v => Math.round(v * 100) / 100;
+  const toBorder = (p, lot) => { const sn = snapToBorder(p, lot.poly); return { map: sn.point.map(r2), t: Math.round(sn.t * 100) / 100, ang: Math.round(sn.angle * 1e4) / 1e4 }; };
+  const llOf = p => (geo && p ? geo.toLatLng(p).map(v => +v.toFixed(7)) : null);
   function draftFromPoint(pt, extra) {
     const loc = locateLot(pt, lots.filter(isSiloLot));
-    const map = pt.map(v => Math.round(v * 100) / 100);
-    return { ...extra, lote: loc.lot.num, lot: loc.lot.id, map, map2: null, t: null, ang: 0, latlng: geo ? geo.toLatLng(map).map(v => +v.toFixed(7)) : null, latlng2: null, largo: null, gps2: null, fuera: !loc.inside };
+    const raw = pt.map(r2), b = toBorder(raw, loc.lot);
+    return { ...extra, lote: loc.lot.num, lot: loc.lot.id, rawMap: raw, map: b.map, map2: null, t: b.t, ang: b.ang, latlng: llOf(b.map), latlng2: null, largo: null, gps2: null, fuera: !loc.inside };
   }
   // Lotes donde se pueden registrar silobolsas (los de la sección en uso)
   const capLots = useMemo(() => lots.filter(l => isSiloLot(l) && inEst(l)), [lots, inEst]);
@@ -410,9 +414,12 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     const off = offLot(mid, lot);
     const form = cap?.form || {};
     setCap(null);
+    // cabecera y cola se llevan al contorno del lote (el GPS crudo queda guardado en gps / gps2)
+    const bA = toBorder(mA, lot), bB = mB ? toBorder(mB, lot) : null;
+    const pA = bA.map, pB = bB ? bB.map : null;
     setDraft({
-      ...form, origen: 'gps', lote: lot.num, lot: lot.id, map: mA, map2: mB, t: null, ang: mB ? Math.atan2(mB[1] - mA[1], mB[0] - mA[0]) : 0,
-      latlng: [a.lat, a.lng], latlng2: b ? [b.lat, b.lng] : null, largo: b ? Math.round(metersBetween([a.lat, a.lng], [b.lat, b.lng]) * 10) / 10 : null,
+      ...form, origen: 'gps', lote: lot.num, lot: lot.id, rawMap: mA, map: pA, map2: pB, t: pB ? null : bA.t, ang: pB ? Math.atan2(pB[1] - pA[1], pB[0] - pA[0]) : bA.ang,
+      latlng: llOf(pA), latlng2: pB ? llOf(pB) : null, largo: b ? Math.round(metersBetween([a.lat, a.lng], [b.lat, b.lng]) * 10) / 10 : null,
       gps: a, gps2: b, fuera: off > 40, fueraM: Math.round(off),
     });
   }
@@ -421,8 +428,8 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     setPick(null);
     const lot = lotId && lots.find(l => l.id === lotId);
     if (lot) {
-      const map = pt.map(v => Math.round(v * 100) / 100), off = offLot(map, lot);
-      setDraft({ ...base, origen: 'mapa', gps: null, lote: lot.num, lot: lot.id, map, map2: null, t: null, ang: 0, latlng: geo ? geo.toLatLng(map).map(v => +v.toFixed(7)) : null, latlng2: null, largo: null, gps2: null, fuera: off > 40, fueraM: Math.round(off) });
+      const raw = pt.map(r2), off = offLot(raw, lot), bd = toBorder(raw, lot);
+      setDraft({ ...base, origen: 'mapa', gps: null, lote: lot.num, lot: lot.id, rawMap: raw, map: bd.map, map2: null, t: bd.t, ang: bd.ang, latlng: llOf(bd.map), latlng2: null, largo: null, gps2: null, fuera: off > 40, fueraM: Math.round(off) });
       return;
     }
     setDraft(draftFromPoint(pt, { ...base, origen: 'mapa', gps: null }));
@@ -433,13 +440,17 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     setDraft(null); setCap(null); setTab('mapa'); setSelSilo(id);
     const free = true; // en el satélite la bolsa se traslada completa
     const c0 = s.map2 ? [(s.map[0] + s.map2[0]) / 2, (s.map[1] + s.map2[1]) / 2] : s.map;
-    setMoving({ id, lote: s.lote, map: s.map, map2: s.map2 || null, t: s.t, ang: s.ang, free, orig: { map: s.map, map2: s.map2 || null, c0 } });
+    setMoving({ id, lot: siloLot(s, lots)?.id, lote: s.lote, map: s.map, map2: s.map2 || null, t: s.t, ang: s.ang, free, orig: { map: s.map, map2: s.map2 || null, c0 } });
   }
   function onMoveDraft(sn) {
     setMoving(m => {
       if (!m.free) return { ...m, map: sn.point, t: sn.t, ang: sn.angle };
       const d = [sn.point[0] - m.orig.c0[0], sn.point[1] - m.orig.c0[1]], add = p => (p ? [p[0] + d[0], p[1] + d[1]] : null);
-      return { ...m, map: add(m.orig.map), map2: add(m.orig.map2) };
+      // al soltarla, la bolsa vuelve a la línea del contorno de su lote
+      const L0 = lots.find(l => l.id === m.lot);
+      if (!L0) return { ...m, map: add(m.orig.map), map2: add(m.orig.map2) };
+      const a = toBorder(add(m.orig.map), L0), b = m.orig.map2 ? toBorder(add(m.orig.map2), L0) : null;
+      return { ...m, map: a.map, map2: b ? b.map : null, t: a.t, ang: a.ang };
     });
   }
   async function saveMove() {
@@ -449,9 +460,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     let upd;
     if (moving.free) {
       const mid = moving.map2 ? [(moving.map[0] + moving.map2[0]) / 2, (moving.map[1] + moving.map2[1]) / 2] : moving.map;
-      const inLot = lots.find(l => pointInPoly(mid, l.poly));
-      upd = { ...s, lote: s.lote, map: r(moving.map), map2: r(moving.map2), t: null, latlng: ll(moving.map) || s.latlng, latlng2: moving.map2 ? ll(moving.map2) : null };
-      if (inLot && inLot.id !== s.lot) toast(`El silo quedó dentro de ${lotName(inLot.num)}; cambiá el lote desde su ficha si corresponde`, 'info', 5000);
+      upd = { ...s, lote: s.lote, map: r(moving.map), map2: r(moving.map2), t: moving.map2 ? null : moving.t, ang: moving.map2 ? s.ang : moving.ang, latlng: ll(moving.map) || s.latlng, latlng2: moving.map2 ? ll(moving.map2) : null };
     } else {
       upd = { ...s, map: r(moving.map), t: Math.round(moving.t * 100) / 100, ang: Math.round(moving.ang * 1e4) / 1e4, latlng: ll(moving.map) || s.latlng };
     }

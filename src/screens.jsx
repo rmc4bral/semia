@@ -3,7 +3,7 @@ import { Button, Field, TextInput, Select, Segmented, Icon, Modal, useToast, fmt
 import { NumField } from './keyboard.jsx';
 import { fmtFecha } from './maplayers.js';
 import { areaHa, lotCorners, migrateGeoref, pointKey, isSiloLot, lotName, siloLot, estanciaNombre } from './geo.js';
-import { PhotoView, variedadesOf, variedadesFiltro, userName, PrioTag, PRIOS, prioOf, splitName, fullName, EstadoTag, estadoOf } from './modals.jsx';
+import { PhotoView, variedadesOf, variedadesFiltro, userName, PrioTag, PRIOS, prioOf, splitName, fullName, EstadoTag, estadoOf, MARCADOS, marcadoEmpresa, marcadoPropio, setMarcadoPropio } from './modals.jsx';
 import { KmlImport } from './kmlImport.jsx';
 import { buildKmlRename } from './kml.js';
 import GlobalMap from './GlobalMap.jsx';
@@ -370,8 +370,22 @@ function Group({ icon, title, desc, children, id }) {
   );
 }
 
+// Forma de marcar propia (queda en este dispositivo); por defecto, la que eligió la empresa
+function MarcadoPropio({ state }) {
+  const [v, setV] = useState(marcadoPropio());
+  const emp = MARCADOS.find(m => m.value === marcadoEmpresa(state))?.label;
+  const ef = v === 'empresa' ? marcadoEmpresa(state) : v;
+  return (
+    <Group id="marcado-propio" icon="pin" title="Registro de silobolsas" desc="Cómo marcás cada bolsa con el GPS en este dispositivo.">
+      <Field label="Forma de marcar" hint={ef === 'rapido' ? 'Rápido: un punto a la mitad de la bolsa (en una de 60 m, a los 30 m).' : 'Preciso: cabecera (A) y cola (B) de la bolsa.'}>
+        <Segmented value={v} onChange={x => { setMarcadoPropio(x); setV(x); }} options={[{ value: 'empresa', label: `Empresa (${emp})` }, ...MARCADOS]} />
+      </Field>
+    </Group>
+  );
+}
+
 /* ---------- Perfil: datos propios, contraseña y tema (cada usuario elige claro u oscuro) ---------- */
-export function ProfileScreen({ me, store, onState, onMe, theme, setTheme, onLogout, estActual, onChangeEst, onGo }) {
+export function ProfileScreen({ me, state, store, onState, onMe, theme, setTheme, onLogout, estActual, onChangeEst, onGo }) {
   const toast = useToast();
   const isAdmin = me.rol === 'admin';
   const nm = splitName(me);
@@ -407,6 +421,7 @@ export function ProfileScreen({ me, store, onState, onMe, theme, setTheme, onLog
         <Group id="tema" icon="sun" title="Apariencia" desc="Se guarda en tu usuario: la ves igual en todos tus dispositivos.">
           <Field label="Tema"><Segmented value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Claro', icon: 'sun' }, { value: 'dark', label: 'Oscuro', icon: 'moon' }]} /></Field>
         </Group>
+        <MarcadoPropio state={state} />
         {!isAdmin && (
           <Group id="seccion" icon="map" title="Sección de trabajo" desc="Ves y registrás solo los lotes de esta sección.">
             <div className="set-row">
@@ -626,6 +641,12 @@ export function SettingsScreen({ state, me, store, geo, gps, captureFix, theme, 
         </Group>
 
         <VariedadesGroup state={state} store={store} onState={onState} />
+
+        <Group id="marcado" icon="pin" title="Registro de silobolsas" desc="Forma predeterminada de marcar cada bolsa con el GPS. Cada persona puede elegir otra desde su Perfil.">
+          <Field label="Forma de marcar" hint={marcadoEmpresa(state) === 'rapido' ? 'Un solo punto, tomado a la mitad de la bolsa (en una de 60 m, a los 30 m). Es la más ágil.' : 'Dos puntos: cabecera (A) y cola (B). Registra el largo y la orientación exactos.'}>
+            <Segmented value={marcadoEmpresa(state)} onChange={v => isAdmin && run(() => store.saveConfig({ marcado: v }, me), v === 'rapido' ? 'Marcado rápido predeterminado' : 'Marcado preciso predeterminado')} options={MARCADOS} />
+          </Field>
+        </Group>
 
         <Group id="estancia" icon="map" title="Secciones" desc="Cada KML es una sección con sus lotes y su sigla: los silos de Los Gatos se numeran LG + lote + bolsa (LG31010).">
           {kmls.length > 0 && (

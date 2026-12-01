@@ -1,6 +1,7 @@
-// acopia · ubicación de silobolsa por GPS: cabecera (A) y cola (B) de la bolsa
+// acopia · ubicación de silobolsa por GPS
+// Rápido (predeterminado): un punto a la mitad de la bolsa. Preciso: cabecera (A) y cola (B).
 import React, { useEffect, useRef, useState } from 'react';
-import { Icon, Button, fmtNum } from './ui.jsx';
+import { Icon, Button, Segmented, fmtNum } from './ui.jsx';
 import { metersBetween, pointInPoly, snapToBorder, locateLot } from './geo.js';
 
 // Promedia lecturas durante unos segundos (descarta las de peor precisión)
@@ -37,8 +38,9 @@ export function borderInfo(ll, lot, geo) {
   return { m: sn.dist * (geo.metersPerUnit || 1), inside: pointInPoly(p, lot.poly) };
 }
 
-export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lotId, onLot, noGps, onPickMap, onCancel, onDone, onProgress }) {
-  const [a, setA] = useState(null), [busy, setBusy] = useState(null), [err, setErr] = useState(null);
+export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, lots = [], geo, lotId, onLot, noGps, onPickMap, onCancel, onDone, onProgress }) {
+  const [a, setA] = useState(null), [busy, setBusy] = useState(null), [err, setErr] = useState(null), [forma, setForma] = useState(modo);
+  const rapido = forma === 'rapido';
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   useEffect(() => { onProgress?.({ a, b: null }); }, [a]); // eslint-disable-line
@@ -64,7 +66,7 @@ export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lo
       const p = await measurePoint(5000, t => alive.current && setBusy(t), live);
       if (!alive.current) return;
       setBusy(null);
-      if (!a) setA(p); else onDone(a, p, lot.id);
+      if (rapido) onDone(p, null, lot.id); else if (!a) setA(p); else onDone(a, p, lot.id);
     } catch (e) { if (alive.current) { setBusy(null); setErr(e.message); } }
   }
 
@@ -73,7 +75,7 @@ export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lo
     return (
       <div className="cap-sheet" role="dialog" aria-label="Elegir lote de la silobolsa">
         <div className="cap-top">
-          <span className="cap-step">{noGps ? 'Paso 1 de 2' : 'Paso 1 de 3'}</span>
+          <span className="cap-step">{noGps || rapido ? 'Paso 1 de 2' : 'Paso 1 de 3'}</span>
           {!noGps && <span className={`cap-acc ${accClass(live?.acc)}`}><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}</span>}
         </div>
         <h2 className="cap-title">¿En qué lote está la bolsa?</h2>
@@ -107,7 +109,7 @@ export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lo
   return (
     <div className="cap-sheet" role="dialog" aria-label="Ubicar silobolsa por GPS">
       <div className="cap-top">
-        <span className="cap-step">{noGps ? 'Paso 2 de 2' : `Paso ${step + 1} de 3`}</span>
+        <span className="cap-step">{noGps || rapido ? 'Paso 2 de 2' : `Paso ${step + 1} de 3`}</span>
         <button type="button" className="cap-lot-chip" onClick={() => { setA(null); onLot(null); }} disabled={!!busy} aria-label={`Lote ${lot.num}, cambiar`}>Lote <b>{lot.num}</b><span>cambiar</span></button>
         {!noGps && <span className={`cap-acc ${accClass(live?.acc)}`}><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}</span>}
       </div>
@@ -116,8 +118,11 @@ export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lo
         <p className="cap-sub">Sin GPS: marcá el punto sobre el contorno del lote {lot.num}.</p>
         <button type="button" className="cap-btn" onClick={() => onPickMap(lot.id)}><span className="cap-btn-txt"><Icon name="pin" size={20} />Marcar en el mapa</span></button>
       </> : <>
-        <h2 className="cap-title">{step === 1 ? 'Parate en la cabecera de la bolsa' : 'Andá hasta la cola de la bolsa'}</h2>
-        {step === 1 ? (
+        {step === 1 && <div className="cap-modo"><Segmented size="sm" value={forma} onChange={setForma} options={[{ value: 'rapido', label: 'Rápido' }, { value: 'preciso', label: 'Preciso' }]} /></div>}
+        <h2 className="cap-title">{rapido ? 'Parate a la mitad de la bolsa' : step === 1 ? 'Parate en la cabecera de la bolsa' : 'Andá hasta la cola de la bolsa'}</h2>
+        {rapido ? (
+          <p className="cap-sub">Un solo punto, idealmente en el centro: en una bolsa de 60 m, a los 30 m de la cabecera. Quedate quieto: se toman lecturas durante 5 segundos.</p>
+        ) : step === 1 ? (
           <p className="cap-sub">Quedate quieto junto a un extremo. Se toman lecturas durante 5 segundos y se promedian.</p>
         ) : (
           <div className="cap-dist">
@@ -131,7 +136,7 @@ export function GpsCapture({ near: vecinas = [], fix, gpsErr, lots = [], geo, lo
         {err && <div className="form-err"><Icon name="alert" size={16} />{err}</div>}
         <button type="button" className="cap-btn" onClick={mark} disabled={!!busy}>
           {busy && <span className="cap-btn-fill" style={{ width: `${busy.pct}%` }} />}
-          <span className="cap-btn-txt"><Icon name="pin" size={20} />{busy ? `Midiendo… ${busy.n} lectura${busy.n === 1 ? '' : 's'}` : step === 1 ? 'Marcar cabecera (A)' : 'Marcar cola (B)'}</span>
+          <span className="cap-btn-txt"><Icon name="pin" size={20} />{busy ? `Midiendo… ${busy.n} lectura${busy.n === 1 ? '' : 's'}` : rapido ? 'Marcar la bolsa' : step === 1 ? 'Marcar cabecera (A)' : 'Marcar cola (B)'}</span>
         </button>
       </>}
       <div className="cap-foot">

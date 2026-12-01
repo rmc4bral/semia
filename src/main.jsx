@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
 import { detectMode, createStore, resolvePhoto } from './store.js';
@@ -9,7 +9,7 @@ import { GpsCapture } from './capture.jsx';
 import { UpdateButton } from './update.jsx';
 import { cloneGeom, moveVertex, insertVertex, removeVertex, restoreLot, buildShapeChange, isLocked } from './shapes.js';
 import SatMap from './SatMap.jsx';
-import { SiloModal, LotModal, EditMapModal, SiloCard, DespachoModal, prioLabel, splitName, ESTADOS, estadoOf } from './modals.jsx';
+import { SiloModal, LotModal, EditMapModal, SiloCard, DespachoModal, prioLabel, splitName, ESTADOS, estadoOf, marcadoDe } from './modals.jsx';
 import { meters, bearing, dirName, nearestSilos, nearestOnSeg, siloLL, fmtDist, trailLength, greeting } from './nav.js';
 import { StatsScreen } from './stats.jsx';
 import { PrintScreen } from './print.jsx';
@@ -514,6 +514,16 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
 
   // El supervisor solo ve Mapa, Silos, + y Lotes (y su cuenta para cambiar de sección o salir)
   // Administrador: Usuarios, Ajustes y Perfil en el menú lateral; en el celular se llega desde el avatar (Perfil)
+  // barra inferior del celular: el indicador se desliza hasta la sección activa
+  const navRef = useRef(null), [navInd, setNavInd] = useState({ opacity: 0 });
+  useLayoutEffect(() => {
+    const place = () => {
+      const n = navRef.current, b = n && n.querySelector('.nav-item.is-on');
+      if (!n || !b || b.offsetParent === null) return setNavInd({ opacity: 0 });
+      setNavInd({ transform: `translateX(${b.offsetLeft + b.offsetWidth / 2}px)`, opacity: 1 });
+    };
+    place(); window.addEventListener('resize', place); return () => window.removeEventListener('resize', place);
+  }, [tab]);
   const tabs = isAdmin ? [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
     { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'mapas', label: 'Mapas', icon: 'map', desk: true },
@@ -542,7 +552,8 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         </div>
       </header>
 
-      <nav className="nav" aria-label="Secciones">
+      <nav className="nav" aria-label="Secciones" ref={navRef}>
+        <span className="nav-ind" aria-hidden="true" style={navInd} />
         <div className="nav-brand"><Logo size={30} /><div><b>Acopia</b><span>{effEst !== 'all' ? estList.find(e => e.id === effEst)?.nombre : state.estancia.nombre}</span></div></div>
         {tabs.map((t, i) => (
           <React.Fragment key={t.k}>
@@ -612,7 +623,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
                   <div className="lot-bar silo-bar"><div className="lot-bar-main"><b className="mono">{s.id}</b><span className="muted">{s.kg != null && s.kg !== '' ? `${fmtNum(s.kg)} kg` : 'kg sin cargar'}{s.grano ? ` · ${s.grano}` : ''} · lote {s.lote}{s.largo ? ` · ${fmtNum(s.largo)} m` : ''}</span></div>
                     {isAdmin && <Button size="sm" variant="ghost" icon="move" onClick={() => startMove(s.id)}>Mover</Button>}{gpsOk && <Button size="sm" icon="navi" onClick={() => startNav(s.id)}>Ir</Button>}<Button size="sm" variant="primary" onClick={() => showCard(s.id)}>Ficha</Button></div>) : null; })()}
                 {lot && !cap && !moving && !pick && !shape && !mapEdit && !selSilo && <div className="only-mobile"><LotPanel lot={lot} state={liveAll} geo={geo} onEdit={isAdmin ? setLotEdit : null} onShape={isAdmin && geo ? startShape : null} compact /></div>}
-                {cap && <GpsCapture near={navData && !navData.on ? navData.near : []} fix={fix} gpsErr={gpsErr} lots={capLots} geo={geo} lotId={cap.lot} noGps={!gpsOk}
+                {cap && <GpsCapture modo={marcadoDe(state)} near={navData && !navData.on ? navData.near : []} fix={fix} gpsErr={gpsErr} lots={capLots} geo={geo} lotId={cap.lot} noGps={!gpsOk}
                   onLot={id => { setCap(c => (c ? { ...c, lot: id, a: null } : c)); setSelLot(id); }}
                   onPickMap={id => { const form = cap.form || {}; setCap(null); setPick({ purpose: 'new', form, lot: id }); }}
                   onCancel={() => setCap(null)} onDone={finishCap} onProgress={p => setCap(c => (c ? { ...c, a: p.a } : c))} />}
@@ -631,7 +642,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
           onJobChange={patch => setMapJob(j => (j ? { ...j, ...patch } : j))}
           onShowMap={id => { setMapFilter(id); setTab('mapa'); }} onAdjustMap={startMapEdit} onEditMap={setMapEditMeta}
           geo={geo} store={store} onState={setState} onShowLots={() => { setTab('mapa'); }} urls={mapUrls} />}
-        {tab === 'perfil' && <ProfileScreen me={me} store={store} onState={setState} onMe={onMe} theme={theme} setTheme={setTheme} onLogout={onLogout} estActual={effEst !== 'all' ? estList.find(e => e.id === effEst) : null} onChangeEst={onChangeEst} onGo={goTab} />}
+        {tab === 'perfil' && <ProfileScreen me={me} state={state} store={store} onState={setState} onMe={onMe} theme={theme} setTheme={setTheme} onLogout={onLogout} estActual={effEst !== 'all' ? estList.find(e => e.id === effEst) : null} onChangeEst={onChangeEst} onGo={goTab} />}
         {tab === 'usuarios' && isAdmin && <UsersScreen state={state} me={me} store={store} onState={setState} />}
         {tab === 'ajustes' && isAdmin && <SettingsScreen estActual={effEst !== 'all' ? estList.find(e => e.id === effEst) : null} onChangeEst={onChangeEst} state={state} me={me} store={store} geo={geo} gps={fix} captureFix={captureFix} theme={theme} setTheme={setTheme} onState={setState} onLogout={onLogout} mode={store.mode} onGoMapas={() => setTab('mapas')} />}
       </main>

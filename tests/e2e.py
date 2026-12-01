@@ -174,7 +174,9 @@ with sync_playwright() as p:
             ov = page.evaluate("() => [...document.querySelectorAll('.kpis, .screen, .dash')].some(e => e.scrollWidth > e.clientWidth + 1)")
             check(not ov, f'{tag}: sin desplazamiento horizontal')
             page.click('.cap-lot:has(b:text-is("16"))'); page.wait_for_selector('.cap-btn')
-            check('cabecera' in page.inner_text('.cap-title') and page.get_attribute('.cap-lot-chip', 'aria-label').startswith('Lote 16'), f'{tag}: pide pararse en la cabecera del lote elegido')
+            check('mitad de la bolsa' in page.inner_text('.cap-title') and 'Rápido' in page.inner_text('.cap-modo .is-on'), f'{tag}: el marcado rápido (un punto a la mitad) es el predeterminado')
+            if i == 0: page.click('.cap-modo button:has-text("Preciso")')
+            check(('cabecera' in page.inner_text('.cap-title') if i == 0 else True) and page.get_attribute('.cap-lot-chip', 'aria-label').startswith('Lote 16'), f'{tag}: pide pararse en la cabecera del lote elegido')
             check('contorno del lote 16' in page.inner_text('.cap-border') or 'afuera' in page.inner_text('.cap-border'), f'{tag}: distancia al contorno del lote')
             page.click('.cap-btn'); page.wait_for_selector('.cap-dist, .modal', timeout=15000)
             if i == 0:
@@ -183,8 +185,6 @@ with sync_playwright() as p:
                 check(d.replace('m', '').strip().isdigit() and 55 <= int(d.replace('m', '').strip()) <= 72, f'{tag}: distancia en vivo desde la cabecera ({d})')
                 check(page.locator('.cap-pt').count() >= 1 or page.locator('.sat-cap-pt').count() >= 1, f'{tag}: punto A en el mapa')
                 page.click('.cap-btn')
-            else:
-                page.click('.cap-foot button:has-text("Solo un punto")')
             page.wait_for_function("() => (document.querySelector('.modal .silo-id-num')?.textContent || '').length > 3", timeout=15000)
             sid = page.inner_text('.modal .silo-id-num')
             check(sid == f'RB16{i+1:03d}', f'{tag}: ID automático {sid}')
@@ -274,7 +274,7 @@ with sync_playwright() as p:
               const nav=document.querySelector('.nav'), pill=getComputedStyle(nav,'::before');
               const navBg = innerWidth >= 1024 ? g('.nav') : pill.backgroundColor;
               const toRgb = h => { const d=document.createElement('i'); d.style.color=h; document.body.appendChild(d); const c=getComputedStyle(d).color; d.remove(); return c; };
-              return [g('body'), g('.topbar'), navBg, toRgb(v('--bg')), toRgb(innerWidth >= 1024 ? v('--surface') : v('--dock'))]; }""")
+              return [g('body'), g('.topbar'), navBg, toRgb(v('--bg')), toRgb(v('--surface'))]; }""")
             check(cols[1] == 'rgba(0, 0, 0, 0)' and cols[0] == cols[3] and cols[2] == cols[4], f'{tag} {th}: fondo, barra y menú con los tonos de la paleta {cols}')
         # mapas propios: GeoTIFF georreferenciado
         mapas(page); page.wait_for_selector('.dropzone')
@@ -367,7 +367,7 @@ with sync_playwright() as p:
     check([t.strip() for t in page.locator('.sat-label').all_inner_texts()] == ['1', '2', '3'], 'kml: etiquetas 1, 2, 3')
     page.wait_for_timeout(900)
     page.click('.nav-add'); page.wait_for_selector('.cap-lots'); check(page.inner_text('.cap-lot.is-sug b') == '2', 'kml: sugiere el lote 2 por coordenadas')
-    page.click('.cap-lot.is-sug'); page.click('.cap-btn'); page.wait_for_selector('.cap-dist', timeout=15000)
+    page.click('.cap-lot.is-sug'); page.click('.cap-modo button:has-text("Preciso")'); page.click('.cap-btn'); page.wait_for_selector('.cap-dist', timeout=15000)
     ctx.set_geolocation({'latitude': -35.9455, 'longitude': -60.3852, 'accuracy': 3}); page.wait_for_timeout(1200); page.click('.cap-btn')
     page.wait_for_function("() => (document.querySelector('.modal .silo-id-num')?.textContent || '').length > 3", timeout=15000)
     check(page.inner_text('.modal .silo-id-num') == 'RB02001', 'kml: la bolsa cae en el lote 2 por coordenadas')
@@ -466,6 +466,16 @@ with sync_playwright() as p:
     sf = next(x for x in page.request.get(URL + '/api.php?action=state').json()['state']['silos'] if x['id'] == s_['id'])
     check(not sf.get('fin') and not sf.get('inicio'), 'despacho: reabrir la bolsa')
     page.locator('.filters .field:has(.field-label:text-is("Estado")) .select').click(); page.click('.select-opt:has-text("Activas")')
+    # Forma de marcar: la empresa elige en Ajustes (rápido por defecto) y cada uno puede cambiarla en su Perfil
+    page.goto(URL + '/dashboard/ajustes'); page.wait_for_selector('#sg-marcado')
+    grp = page.locator('.set-group:has(#sg-marcado)')
+    check('Rápido' in grp.locator('.seg .is-on').inner_text(), 'marcado: rápido es el predeterminado de la empresa')
+    grp.locator('.seg button:has-text("Preciso")').click(); page.wait_for_timeout(500)
+    check(page.request.get(URL + '/api.php?action=state').json()['state'].get('config', {}).get('marcado') == 'preciso', 'marcado: la empresa puede pasar a preciso')
+    grp.locator('.seg button:has-text("Rápido")').click(); page.wait_for_timeout(500)
+    page.goto(URL + '/dashboard/perfil'); page.wait_for_selector('#sg-marcado-propio')
+    check('Empresa (Rápido)' in page.inner_text('.set-group:has(#sg-marcado-propio)'), 'marcado: en Perfil cada uno usa el de la empresa o elige el suyo')
+    page.goto(URL + '/dashboard/silos'); page.wait_for_selector('.list-card')
     # Selección de varias silobolsas (celular: botón Seleccionar): modificar en bloque y cancelar un borrado
     page.click('.screen-head button:has-text("Seleccionar")'); page.wait_for_selector('.silo-line .row-sel')
     n_all = page.locator('.list-card .silo-line').count()
@@ -554,8 +564,7 @@ with sync_playwright() as p:
     # bolsa en el lote 2 de Los Gatos → ID LG02001
     page.click('.nav button:has-text("Inicio")'); page.wait_for_selector('path.sat-lot')
     ctx.set_geolocation({'latitude': -35.975, 'longitude': -60.395, 'accuracy': 3}); page.wait_for_timeout(1200)
-    page.click('.nav-add'); page.wait_for_selector('.cap-lots'); page.click('.cap-lot.is-sug'); page.click('.cap-btn'); page.wait_for_selector('.cap-dist', timeout=15000)
-    page.click('.cap-foot button:has-text("Solo un punto")')
+    page.click('.nav-add'); page.wait_for_selector('.cap-lots'); page.click('.cap-lot.is-sug'); page.click('.cap-btn')
     page.wait_for_function("() => (document.querySelector('.modal .silo-id-num')?.textContent || '').length > 3", timeout=15000)
     check(page.inner_text('.modal .silo-id-num') == 'LG02001' and 'Los Gatos' in page.inner_text('.modal .silo-id'), f"estancia: ID con la sigla de su estancia ({page.inner_text('.modal .silo-id-num')})")
     page.click('.modal .pick:has-text("Otro")'); page.fill('.modal .field:has-text("¿Qué variedad?") input', 'Colza')
@@ -641,7 +650,7 @@ with sync_playwright() as p:
     check(lots_ == ['1', '2', '3'] and sp.inner_text('.cap-lot.is-sug b') == '2' and sp.locator('.cap-near-row').count() >= 1, f'supervisor: elige entre los lotes con número de su estancia {lots_}')
     sp.click('.cap-lot:has(b:text-is("3"))'); sp.wait_for_selector('.cap-btn')
     check('afuera del lote 3' in sp.inner_text('.cap-border'), 'supervisor: avisa si está lejos del lote elegido')
-    sp.click('.cap-btn'); sp.wait_for_selector('.cap-dist', timeout=15000); sp.click('.cap-foot button:has-text("Solo un punto")')
+    sp.click('.cap-btn')
     sp.wait_for_function("() => (document.querySelector('.modal .silo-id-num')?.textContent || '').length > 3", timeout=15000)
     check(sp.inner_text('.modal .silo-id-num') == 'RB03001', f"supervisor: respeta el lote elegido aunque el GPS caiga en otro ({sp.inner_text('.modal .silo-id-num')})")
     check('afuera del lote 3' in sp.inner_text('.modal'), 'supervisor: la ficha advierte la distancia al lote')
@@ -705,7 +714,7 @@ with sync_playwright() as p:
     check(sp.locator('.pr-acts button:has-text("Descargar PDF")').count() == 1, 'supervisor: genera el informe en PDF desde el celular')
     sp.click('.avatar-btn'); sp.wait_for_selector('.set-page')
     heads = sp.locator('.set-group-head h3').all_inner_texts()
-    check(heads == ['Mis datos', 'Apariencia', 'Sección de trabajo'] and sp.url.endswith('/dashboard/perfil'), f'supervisor: perfil {heads}')
+    check(heads == ['Mis datos', 'Apariencia', 'Registro de silobolsas', 'Sección de trabajo'] and sp.url.endswith('/dashboard/perfil'), f'supervisor: perfil {heads}')
     sp.click('button:has-text("Cambiar sección")'); sp.wait_for_selector('.est-gate'); sp.click('.est-opt:has-text("Los Gatos")'); sp.wait_for_selector('.satmap'); sp.wait_for_timeout(600)
     check(sp.locator('path.sat-lot').count() == 3 and 'Los Gatos' in sp.inner_text('.topbar'), 'supervisor: cambia de estancia (ubicación ya activa)')
     # Dispositivos: el administrador ve dónde se usa la app y deshabilita / habilita el teléfono del supervisor
@@ -778,10 +787,10 @@ with sync_playwright() as p:
     check(page.locator('path.sat-lot').count() == 3, 'local: lotes del KML persisten tras recargar')
     page.click('.avatar-btn'); page.wait_for_selector('.set-page')
     heads = page.locator('.set-group-head h3').all_inner_texts()
-    check(heads == ['Mis datos', 'Apariencia'] and page.locator('.set-link').count() == 3, f'local: perfil del administrador {heads}')
+    check(heads == ['Mis datos', 'Apariencia', 'Registro de silobolsas'] and page.locator('.set-link').count() == 3, f'local: perfil del administrador {heads}')
     page.click('.set-link:has-text("Ajustes")'); page.wait_for_selector('#sg-empresa')
     heads = page.locator('.set-group-head h3').all_inner_texts()
-    check(heads == ['Empresa', 'Variedades', 'Secciones', 'Lotes y ubicación', 'Datos'], f'local: ajustes ordenados {heads}')
+    check(heads == ['Empresa', 'Variedades', 'Registro de silobolsas', 'Secciones', 'Lotes y ubicación', 'Datos'], f'local: ajustes ordenados {heads}')
     # variedades propias de la empresa: agregar, renombrar y quitar
     page.locator('.var-add input').fill('Soja DM 46i20'); page.keyboard.press('Enter'); page.wait_for_selector('.var-row:has-text("Soja DM 46i20")')
     check(page.locator('.var-row').count() == 7, f"variedades: agregar ({page.locator('.var-row').count()})")

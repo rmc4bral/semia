@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fmtKg } from './ui.jsx';
 import { WarpLayer } from './maplayers.js';
-import { varColor } from './colors.js';
+import { varColor, varIcon } from './colors.js';
+import { bagAngle } from './geo.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
 function updClip(m, pane, polys) {
@@ -118,7 +119,9 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const a = s.latlng2 && s.latlng ? s.latlng : geo.toLatLng(s.map);
       const b = s.map2 ? (s.latlng2 || geo.toLatLng(s.map2)) : null;
       const pick = e => { L.DomEvent.stopPropagation(e); cb.current.onSelectSilo(s.id); };
-      const tip = `<b>${esc(s.id)}</b><br>${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}`;
+      // tarjeta rápida: ID, ícono del grano en su color y kilos
+      const vc = varColor(s.grano, data);
+      const tip = `<span class="tip-h"><b>${esc(s.id)}</b><i class="tip-var" style="color:${vc}" title="${esc(s.grano || 'Sin variedad')}">${varIcon(s.grano, 15)}</i></span><span class="tip-kg">${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}</span>`;
       if (b) {
         g.addLayer(L.polyline([a, b], { className: 'sat-bag-hit', weight: 22, opacity: 0.001 }).on('click', pick));
         const ln = L.polyline([a, b], { className: `sat-bag ${sel ? 'is-sel' : ''}`, color: varColor(s.grano, data), opacity: 1, weight: sel ? 9 : 7, lineCap: 'round' }).on('click', pick);
@@ -126,9 +129,11 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
         g.addLayer(ln);
         return;
       }
-      const mk = L.marker(a, { icon: L.divIcon({ className: `sat-silo ${sel ? 'is-sel' : ''}`, iconSize: [18, 18], html: `<span style="background:${varColor(s.grano, data)}"></span>` }) });
+      // un solo punto (marcado rápido): la bolsa se dibuja paralela al borde del lote más cercano
+      const ang = bagAngle(s, data.lots, geo);
+      const mk = L.marker(a, { icon: L.divIcon({ className: `sat-silo ${sel ? 'is-sel' : ''}`, iconSize: [26, 26], iconAnchor: [13, 13], html: `<span style="background:${vc};transform:rotate(${ang}deg)"></span>` }) });
       mk.on('click', pick);
-      mk.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'sat-tip', permanent: sel });
+      mk.bindTooltip(tip, { direction: 'top', offset: [0, -8], className: 'sat-tip', permanent: sel });
       g.addLayer(mk);
     });
     // bolsa en movimiento: manija central arrastrable (traslada la bolsa completa)

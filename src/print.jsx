@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, fmtNum, fmtDay, dayOf, isoDay, useToast } from './ui.jsx';
 import { loadInformeLib } from './maplayers.js';
-import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid, pointInPoly } from './geo.js';
+import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid, pointInPoly, snapToBorder } from './geo.js';
 import { varColor } from './colors.js';
 import { prioLabel, estadoOf, ESTADOS, userName } from './modals.jsx';
 
@@ -63,7 +63,15 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
     }
     const { k, f } = fitter(pts, H);
     const lotsSvg = lots.filter(l => l.poly?.length).map(l => ({ l, d: l.poly.map((p, i) => `${i ? 'L' : 'M'}${f(p).map(v => v.toFixed(1)).join(' ')}`).join('') + 'Z', c: f(l.poly.length > 2 ? poleLabel(l.poly) : centroid(l.poly)) }));
-    const bag = s => { const a = f(s.map), b = s.map2 ? f(s.map2) : null; return { s, a, b }; };
+    // bolsa de un punto (marcado rápido): tramo corto centrado en el punto, paralelo al borde del lote más cercano
+    const half = Math.max(7, (25 / (geo?.metersPerUnit || 1)) * k);
+    const bag = s => {
+      if (s.map2) return { s, a: f(s.map), b: f(s.map2) };
+      const c = f(s.map), l = siloLot(s, state.lots);
+      if (!l?.poly || l.poly.length < 3) return { s, a: c, b: null };
+      const an = snapToBorder(s.map, l.poly).angle, dx = Math.cos(an) * half, dy = Math.sin(an) * half;
+      return { s, a: [c[0] - dx, c[1] - dy], b: [c[0] + dx, c[1] + dy], uno: true };
+    };
     const sel = silos.map(bag), others = ctx.map(bag);
     // etiqueta de cada bolsa: ID y variedad, hacia afuera del lote cuando se puede
     const items = sel.map((g, i) => {
@@ -193,7 +201,7 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
             <div className="pr-meta"><span>{fmtDay(isoDay(new Date()))}</span></div>
           </header>
           {silos.length ? <PrintMap state={state} geo={geo} lots={lots} silos={silos} ctx={ctx} H={H} zoom={zoom} ordered={ordered} /> : <div className="pr-empty muted">Marcá al menos una silobolsa para armar el mapa.</div>}
-          <div className="pr-legend"><span><i className="lg-bag" />Silobolsa seleccionada (A cabecera · B cola)</span>{ctxOn && ctx.length > 0 && <span><i className="lg-o" />Otras bolsas del lote</span>}<span><i className="lg-lot" />Límite del lote</span>{ordered && <span><i className="lg-ord">1</i>Orden de salida y recorrido</span>}</div>
+          <div className="pr-legend"><span><i className="lg-bag" />Silobolsa seleccionada</span>{ctxOn && ctx.length > 0 && <span><i className="lg-o" />Otras bolsas del lote</span>}<span><i className="lg-lot" />Límite del lote</span>{ordered && <span><i className="lg-ord">1</i>Orden de salida y recorrido</span>}</div>
 
           <h3 className="pr-h3">Totales por lote</h3>
           <table className="pr-table pr-tot">

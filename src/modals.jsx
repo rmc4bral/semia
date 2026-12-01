@@ -384,3 +384,12 @@ export function EditMapModal({ map, me, store, onClose, onSaved }) {
     </Modal>
   );
 }
+
+/* ---------- Forma de registrar la silobolsa: rápido (un punto) o preciso (cabecera y cola) ---------- */
+// La empresa elige la forma predeterminada en Ajustes; cada persona puede usar otra en su Perfil (queda en el dispositivo)
+export const MARCADOS = [{ value: 'rapido', label: 'Rápido', icon: 'pin' }, { value: 'preciso', label: 'Preciso', icon: 'ruler' }];
+const LS_MARC = 'acopia.marcado';
+export const marcadoEmpresa = state => (state?.config?.marcado === 'preciso' ? 'preciso' : 'rapido');
+export const marcadoPropio = () => { try { const v = localStorage.getItem(LS_MARC); return v === 'rapido' || v === 'preciso' ? v : 'empresa'; } catch { return 'empresa'; } };
+export const setMarcadoPropio = v => { try { if (v === 'empresa') localStorage.removeItem(LS_MARC); else localStorage.setItem(LS_MARC, v); } catch { /* */ } };
+export const marcadoDe = state => { const p = marcadoPropio(); return p === 'empresa' ? marcadoEmpresa(state) : p; };

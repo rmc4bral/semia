@@ -61,6 +61,7 @@ def registrar(pg, ctx, s, frames=False):
     pg.click('.nav-add'); pg.wait_for_selector('.cap-lots'); pg.wait_for_timeout(900)
     if frames: shot(pg, '02-lote', f'.cap-lot[aria-label="Lote {n}"]')
     pg.click(f'.cap-lot[aria-label="Lote {n}"]'); pg.wait_for_selector('.cap-btn')
+    pg.click('.cap-modo button:has-text("Preciso")')  # la portada muestra cabecera y cola
     ctx.set_geolocation({'latitude': a[0], 'longitude': a[1], 'accuracy': 3}); pg.wait_for_timeout(2200)
     if frames: shot(pg, '03-cabecera', '.cap-btn')
     pg.click('.cap-btn'); pg.wait_for_selector('.cap-dist', timeout=20000)

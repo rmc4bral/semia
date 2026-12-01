@@ -2094,7 +2094,7 @@ h2 { font-weight: 500; letter-spacing: -0.025em; }
 .gb-name { display: inline-flex; align-items: center; }
 .silo-ic[style] { background: color-mix(in srgb, var(--vc) 16%, transparent); color: color-mix(in srgb, var(--vc) 75%, var(--text)); }
 path.sat-bag.is-sel { stroke: #fff !important; }
-.sat-silo.is-sel span { background: #fff !important; }
+
 /* filtro aplicado: se marca en lima para ver de un vistazo qué está recortando la lista */
 .select.is-set { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--field)); }
 .select.is-set .select-v { color: var(--text); font-weight: 600; }
@@ -2256,3 +2256,35 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 .dev-block .geo-gate-act { width: 100%; max-width: 320px; }
 .geo-gate.dev-block { grid-template-rows: auto auto auto; align-content: center; justify-items: center; }
 @media (max-width: 1023px) { .pr-print-btn { display: none; } }
+.cap-modo { display: flex; justify-content: flex-start; margin: -2px 0 2px; }
+
+/* tarjeta rápida de la silobolsa (mapa): sin contorno, ID + ícono del grano, kilos debajo */
+.sat-tip { border: 0 !important; padding: 7px 10px 7px !important; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .7) !important; }
+:root:not([data-theme='light']) .sat-tip { background: #171717 !important; color: #FAFAFA !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 24px -10px rgba(0, 0, 0, .8) !important; }
+.sat-tip .tip-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sat-tip .tip-h b { font-weight: 700; letter-spacing: .02em; }
+.sat-tip .tip-var { display: grid; place-items: center; width: 22px; height: 22px; margin: -2px -3px -2px 0; border-radius: 6px; background: rgba(255, 255, 255, .08); font-style: normal; }
+.sat-tip .tip-kg { display: block; margin-top: 2px; font-size: 12px; opacity: .85; }
+/* bolsa de un punto: cápsula orientada según el borde del lote */
+.sat-silo { display: grid !important; place-items: center; }
+.sat-silo span { width: 24px !important; height: 9px !important; margin: 0 !important; border-radius: 5px !important; border: 1.5px solid #16301F !important; transform-origin: center; }
+.sat-silo.is-sel span { width: 28px !important; height: 11px !important; border-color: #fff !important; box-shadow: 0 0 0 2px #16301F, 0 2px 8px rgba(0, 0, 0, .6) !important; }
+
+/* ---------- Barra inferior del celular: barra plana con muesca para el + y un indicador que se desliza ---------- */
+@media (max-width: 1023px) {
+  .nav { position: relative; padding: 18px 6px var(--safe-b); background: transparent; gap: 0; filter: drop-shadow(0 -6px 14px rgba(22, 48, 31, .10)); }
+  :root:not([data-theme='light']) .nav { filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, .08)); }
+  .nav::before { left: 0; right: 0; top: 14px; bottom: 0; border-radius: 18px 18px 0 0; background: var(--surface); box-shadow: none;
+    -webkit-mask: radial-gradient(circle 41px at 50% 0, transparent 40px, #000 41px); mask: radial-gradient(circle 41px at 50% 0, transparent 40px, #000 41px); }
+  .nav-item { gap: 3px; height: 100%; padding-top: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .nav-ic { width: 26px; height: 26px; border-radius: 0 !important; background: transparent !important; }
+  .nav-item.is-on { color: var(--text); font-weight: 700; }
+  .nav-item.is-on .nav-ic { background: transparent !important; color: var(--text); }
+  .nav-item.is-on .nav-ic .ic { stroke-width: 2.4; }
+  .nav-add { position: relative; z-index: 2; align-self: flex-start; width: 68px; height: 68px; margin: -38px 10px 0; border: 0; border-radius: 50% !important; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 22px -8px rgba(76, 140, 30, .6); }
+  .nav-add .ic { width: 28px; height: 28px; }
+  /* indicador: una rayita lima arriba de la sección activa que se desliza al cambiar */
+  .nav-ind { position: absolute; top: 14px; left: 0; z-index: 3; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--accent); transition: transform .42s cubic-bezier(.2, .9, .25, 1.15), opacity .2s; pointer-events: none; }
+}
+@media (min-width: 1024px) { .nav-ind { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-ind { transition: none; } }

@@ -315,3 +315,16 @@ export function estanciaNombre(lot, state) {
   const k = lot?.kml && (state.georef?.kmls || []).find(x => x.id === lot.kml);
   return k?.nombre || '';
 }
+
+// Bolsa marcada con un solo punto: se dibuja paralela al tramo del borde del lote más cercano
+// (las silobolsas se arman sobre el contorno). Devuelve el ángulo en grados para la pantalla (norte arriba).
+export function bagAngle(s, lots, geo) {
+  const l = siloLot(s, lots);
+  if (!l || !l.poly || l.poly.length < 3 || !s.map || !geo) return 0;
+  const sn = snapToBorder(s.map, l.poly), a = l.poly[sn.seg], b = l.poly[(sn.seg + 1) % l.poly.length];
+  const A = geo.toLatLng(a), B = geo.toLatLng(b);
+  const dx = (B[1] - A[1]) * Math.cos((A[0] * Math.PI) / 180), dy = -(B[0] - A[0]);
+  let d = (Math.atan2(dy, dx) * 180) / Math.PI;
+  if (d > 90) d -= 180; if (d <= -90) d += 180;
+  return Math.round(d * 10) / 10;
+}

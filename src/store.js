@@ -321,6 +321,10 @@ export function createStore(mode) {
       }
       return (await api('importKml', { change })).state;
     },
+    async saveConfig(cfg, me) {
+      if (local) { if (!isAdmin(me)) throw new Error('Solo el administrador puede hacer esto'); const d = localLoad(); d.config = { ...(d.config || {}), ...cfg }; localSave(d); return publicState(d); }
+      return (await api('saveConfig', cfg)).state;
+    },
     async saveEstancia(estancia, me) {
       if (local) {
         if (!isAdmin(me)) throw new Error('Solo el administrador');

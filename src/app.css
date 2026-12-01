@@ -1768,3 +1768,6 @@ path.sat-dot { cursor: pointer; filter: none; }
 .map-sel .select .ic { width: 14px; height: 14px; }
 @media (max-width: 559px) { .map-sel .select { height: 30px; font-size: 12px; } }
 @media (max-width: 559px) { .map-filters { flex-wrap: wrap; } }
+/* filtros del mapa: uno encima del otro, misma columna y mismo ancho */
+.map-filters { display: grid; grid-auto-flow: row; justify-items: stretch; gap: 4px; }
+@media (max-width: 559px) { .map-filters { display: grid; } }

@@ -1719,3 +1719,12 @@ path.sat-dot { cursor: pointer; filter: none; }
 /* la barra superior nunca ensancha la pantalla: el nombre de la empresa se acorta con «…» */
 .topbar { min-width: 0; }
 .brand-txt b { white-space: nowrap; }
+
+/* ---------- Ajustes y Perfil: todo el ancho disponible ---------- */
+.set-page { max-width: none; }
+/* pantallas anchas: los grupos se acomodan en dos columnas (sin huecos, como un tablero) */
+@media (min-width: 1500px) {
+  .set-page { display: block; columns: 2; column-gap: 12px; }
+  .set-page > .set-group { break-inside: avoid; margin-bottom: 12px; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; }
+  .set-page > :not(.set-group) { column-span: all; margin-bottom: 12px; }
+}

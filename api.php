@@ -748,6 +748,14 @@ switch ($action) {
     out(['ok' => true, 'state' => $state]);
   }
 
+  case 'saveConfig': {
+    // forma de registrar las silobolsas: rápido (un punto, a la mitad de la bolsa) o preciso (cabecera y cola)
+    requireAdmin(); $b = body();
+    $m = $b['marcado'] ?? 'rapido'; if (!in_array($m, ['rapido', 'preciso'], true)) fail('Forma de registro inválida');
+    $state = withData(function (&$d) use ($m) { $d['config'] = array_merge($d['config'] ?? [], ['marcado' => $m]); return publicState($d); }, true);
+    out(['ok' => true, 'state' => $state]);
+  }
+
   case 'saveEstancia': {
     requireAdmin(); $e = body()['estancia'] ?? [];
     $state = withData(function (&$d) use ($e) {

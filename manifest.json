@@ -4,7 +4,11 @@
   "lang": "es",
   "start_url": "/dashboard/inicio",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "portrait",
   "description": "Control preciso de tu Producción: silobolsas por GPS sobre tus lotes.",
   "categories": [

@@ -206,7 +206,7 @@ with sync_playwright() as p:
         check(s1.get('map2') and 55 <= (s1.get('largo') or 0) <= 72 and s1['gps2']['acc'] == 4, f'{tag}: bolsa A-B guardada ({s1.get("largo")} m)')
         check(abs(s1['latlng'][0] - (la + 0.001)) < 1e-6 and abs(s1['latlng'][1] - lo) < 1e-6, f'{tag}: cabecera en la coordenada medida')
         check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is None, f'{tag}: punto único libre (sin pegar al borde)')
-        check(page.locator('.sat-silo').count() == 1 and page.locator('path.sat-bag').count() == 1, f'{tag}: silos en satélite (bolsa A-B como línea)')
+        check(page.locator('.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0, f'{tag}: silos en satélite como puntos blancos')
         check('RB16002' in page.inner_text('.silo-bar') and '150.000' in page.inner_text('.silo-bar'), f'{tag}: la ficha rápida muestra ID y KG')
         # mover silo (punto libre): se desplaza donde se suelta
         page.click('.silo-bar button:has-text("Mover")'); page.wait_for_selector('.move-handle')

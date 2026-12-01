@@ -1645,3 +1645,8 @@ path.sat-bag.is-sel { stroke: #fff !important; }
   .nav-add { padding: 0 12px 0 6px; font-size: 13px; }
 }
 .print-sheet, .print-root { --logo: #16301F; }
+/* silobolsas en el mapa: punto blanco */
+.sat-dot { display: grid !important; place-items: center; cursor: pointer; }
+.sat-dot span { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #16301F; box-shadow: 0 1px 3px rgba(0, 0, 0, .55); transition: transform .12s ease-out; }
+.sat-dot:hover span { transform: scale(1.25); }
+.sat-dot.is-sel span { width: 15px; height: 15px; border: 3px solid #7DC242; box-shadow: 0 0 0 2px #16301F, 0 2px 6px rgba(0, 0, 0, .6); }

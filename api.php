@@ -221,9 +221,45 @@ function withContacts(callable $fn) {
   return $res;
 }
 
+// Dispositivos: cada instalación (app Android, app instalada o navegador) manda un identificador propio.
+// El administrador ve dónde se usa la app y puede deshabilitar un dispositivo; vuelve a habilitarlo cuando quiera.
+define('DEVICE_FILE', DATA_DIR . '/dispositivos.json');
+function withDevices(callable $fn, bool $write = true) {
+  $fh = fopen(DEVICE_FILE, 'c+'); if (!$fh) return $fn([]);
+  flock($fh, $write ? LOCK_EX : LOCK_SH); $d = json_decode(stream_get_contents($fh) ?: '{}', true); if (!is_array($d)) $d = [];
+  $before = $d; $res = $fn($d);
+  if ($write && $d !== $before) { ftruncate($fh, 0); rewind($fh); fwrite($fh, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)); fflush($fh); }
+  flock($fh, LOCK_UN); fclose($fh); @chmod(DEVICE_FILE, 0640);
+  return $res;
+}
+function deviceId(): ?string { $id = (string)($_SERVER['HTTP_X_ACOPIA_DEVICE'] ?? ''); return preg_match('/^[a-f0-9]{16,40}$/', $id) ? $id : null; }
+// registra el uso del dispositivo y frena si está deshabilitado (la primera vez y luego como mucho una escritura por minuto)
+function deviceGate(?array $me): void {
+  $id = deviceId(); if (!$id) return;
+  $kind = in_array($_SERVER['HTTP_X_ACOPIA_KIND'] ?? '', ['apk', 'pwa', 'web'], true) ? $_SERVER['HTTP_X_ACOPIA_KIND'] : 'web';
+  $model = str($_SERVER['HTTP_X_ACOPIA_MODEL'] ?? '', 60);
+  $ua = str($_SERVER['HTTP_USER_AGENT'] ?? '', 300);
+  $blocked = withDevices(function (&$d) use ($id, $kind, $model, $ua, $me) {
+    $x = $d[$id] ?? null; $now = time();
+    if (!$x) { if (!$me) return false; $x = ['id' => $id, 'primero' => gmdate('c'), 'bloqueado' => false]; }
+    if (!empty($x['bloqueado'])) return $x;
+    if ($me && (($x['user'] ?? '') !== $me['user'] || ($x['tipo'] ?? '') !== $kind || $now - strtotime($x['ultimo'] ?? '1970-01-01') > 60 || ($model && ($x['modelo'] ?? '') !== $model))) {
+      $x = array_merge($x, ['user' => $me['user'], 'tipo' => ($x['tipo'] ?? '') === 'apk' ? 'apk' : $kind, 'ua' => $ua, 'ultimo' => gmdate('c')] + ($model ? ['modelo' => $model] : []));
+      $d[$id] = $x;
+      if (count($d) > 500) { uasort($d, fn($a, $b) => strcmp($b['ultimo'] ?? '', $a['ultimo'] ?? '')); $d = array_slice($d, 0, 500, true); }
+    }
+    return false;
+  });
+  if ($blocked) {
+    out(['ok' => false, 'bloqueado' => true, 'error' => 'Este dispositivo fue deshabilitado por el administrador de Acopia.', 'desde' => $blocked['bloqueadoEn'] ?? null], 423);
+  }
+}
+
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'POST') checkCsrf();
+// la página pública (ping, contacto) no pasa por el control de dispositivos
+if (!in_array($action, ['ping', 'contact', 'logout'], true)) deviceGate(me());
 
 switch ($action) {
   case 'ping':
@@ -451,6 +487,29 @@ switch ($action) {
       fail('El silo ya no existe', 404);
     }, true);
     out(['ok' => true, 'state' => $state]);
+  }
+
+  case 'devices': {
+    // dispositivos donde se usa Acopia (app Android, app instalada o navegador), del más reciente al más viejo
+    requireAdmin();
+    $list = array_values(withDevices(fn($d) => $d, false));
+    usort($list, fn($a, $b) => strcmp($b['ultimo'] ?? $b['primero'] ?? '', $a['ultimo'] ?? $a['primero'] ?? ''));
+    out(['ok' => true, 'items' => $list, 'este' => deviceId()]);
+  }
+
+  case 'setDevice': {
+    // deshabilitar o volver a habilitar un dispositivo
+    $me = requireAdmin(); $b = body(); $id = (string)($b['id'] ?? ''); $off = !empty($b['bloqueado']);
+    if (!preg_match('/^[a-f0-9]{16,40}$/', $id)) fail('Dispositivo inválido');
+    if ($off && $id === deviceId()) fail('No podés deshabilitar el dispositivo que estás usando');
+    $list = withDevices(function (&$d) use ($id, $off, $me) {
+      if (!isset($d[$id])) fail('El dispositivo ya no figura', 404);
+      $d[$id]['bloqueado'] = $off;
+      $d[$id]['bloqueadoEn'] = $off ? gmdate('c') : null; $d[$id]['bloqueadoPor'] = $off ? $me['user'] : null;
+      if (!$off) $d[$id]['habilitadoEn'] = gmdate('c');
+      $l = array_values($d); usort($l, fn($a, $b) => strcmp($b['ultimo'] ?? '', $a['ultimo'] ?? '')); return $l;
+    });
+    out(['ok' => true, 'items' => $list, 'este' => deviceId()]);
   }
 
   case 'bulkSilos': {

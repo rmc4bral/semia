@@ -140,6 +140,7 @@ export function RecentPanel({ state, onSelectSilo }) {
       <div className="panel-head"><h3>Últimos registros</h3></div>
       <div className="mini-list">{recent.map(s => <SiloRow key={s.id} s={s} state={state} onClick={() => onSelectSilo(s.id)} />)}</div>
       {!recent.length && <div className="empty"><Icon name="silo" size={28} /><p>Todavía no hay silobolsas. Tocá <b>+</b> y marcá con el GPS la cabecera y la cola de la bolsa.</p></div>}
+      {recent.length > 0 && <div className="recent-var"><div className="panel-head"><h3>Stock por variedad</h3><span className="muted small">{fmtTon(sumKg(state.silos))}</span></div><GranoBreak silos={state.silos} state={state} /></div>}
     </section>
   );
 }

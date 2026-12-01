@@ -193,7 +193,7 @@ function Login({ store, onLogged, mode }) {
 }
 
 /* ---------- Aplicación ---------- */
-function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gpsOn = true, supEst = null, onChangeEst }) {
+function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gpsOn = true, supEst = null, onChangeEst, onSetEst }) {
   const toast = useToast();
   const isAdmin = me.rol === 'admin';
   const [tab, setTabRaw] = useState(() => (ROUTED ? tabFromPath() : 'mapa'));
@@ -572,7 +572,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} inEst={inEst} onBack={() => setTab('silos')} />}
         {tab === 'silos' && <SilosScreen state={state} me={me} store={store} onState={setState} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} onOpenSilo={showCard} />}
-        {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
+        {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : onSetEst ? estOpts.filter(o => o.value !== 'all') : null} onEst={estFilterOpts ? setEstId : onSetEst} inEst={inEst} />}
         {tab === 'mapas' && <MapsScreen state={state} me={me} job={mapJob} onPick={startMapJob} onCancel={cancelMapJob} onSend={sendMapJob}
           onJobChange={patch => setMapJob(j => (j ? { ...j, ...patch } : j))}
           onShowMap={id => { setMapFilter(id); setTab('mapa'); }} onAdjustMap={startMapEdit} onEditMap={setMapEditMeta}
@@ -670,6 +670,7 @@ function App() {
   if (geoGate === 'ask' || (sup && geoGate !== 'ok' && geoGate !== 'nogps')) return <GeoGate required={sup} est={supId ? ests.find(e => e.id === supId)?.nombre : ''} onBack={changeEst} onDone={ok => setGeoGate(ok ? 'ok' : sup ? 'nogps' : 'off')} />;
   return <Shell key={supId || 'admin'} store={store} me={boot.me} state={boot.state} theme={theme} setTheme={setTheme} gpsOn={geoGate === 'ok'}
     supEst={supId} onChangeEst={sup ? changeEst : null}
+    onSetEst={sup && ests.length > 1 ? id => { try { sessionStorage.setItem('semia.estSup', id); } catch { /* */ } setSupEst(id); } : null}
     setState={st => setBoot(b => ({ ...b, state: normalizeState(st) }))}
     onMe={m => setBoot(b => ({ ...b, me: m }))}
     onLogout={logout} />;

@@ -1,0 +1,52 @@
+# acopia · arma la APK de Android (Trusted Web Activity que abre https://acopia.app)
+# Se dispara con un push a la rama «apk». Deja en la rama «apk-salida»:
+#  - app-release-unsigned.apk (sin firmar)
+#  - si existen los secretos ANDROID_KEYSTORE_B64 y ANDROID_KEY_PASS: acopia.apk ya firmada
+#  - apksigner.jar y zipalign de las build-tools, para poder firmarla fuera de GitHub
+# La clave de firma NUNCA va al repositorio.
+name: APK Android
+
+on:
+  push:
+    branches: [apk]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Compilar
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Preparar salida
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KP: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          mkdir -p /tmp/out/tools/lib
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/out/
+          cp $BT/lib/apksigner.jar $BT/zipalign /tmp/out/tools/
+          cp -r $BT/lib64 /tmp/out/tools/ 2>/dev/null || true
+          if [ -n "$KS" ] && [ -n "$KP" ]; then
+            echo "$KS" | base64 -d > /tmp/ks.jks
+            $BT/zipalign -f -p 4 /tmp/out/app-release-unsigned.apk /tmp/al.apk
+            java -jar $BT/lib/apksigner.jar sign --ks /tmp/ks.jks --ks-key-alias acopia --ks-pass env:KP --key-pass env:KP --out /tmp/out/acopia.apk /tmp/al.apk
+            rm -f /tmp/ks.jks
+          fi
+          ls -la /tmp/out
+      - name: Publicar en la rama apk-salida
+        run: |
+          set -e
+          git config user.name "acopia-bot"; git config user.email "acopia-bot@users.noreply.github.com"
+          rm -rf /tmp/w && git worktree add --orphan -b apk-salida-tmp /tmp/w
+          cp -r /tmp/out/. /tmp/w/
+          cd /tmp/w && git add -A && git commit -q -m "APK ${GITHUB_SHA::7}"
+          git push -f origin HEAD:apk-salida

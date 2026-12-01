@@ -1,0 +1,24 @@
+// Acopia para Android: Trusted Web Activity que abre https://acopia.app a pantalla completa (Chrome por dentro).
+// La app web se actualiza sola; esta APK solo cambia si cambian el ícono, el nombre o los permisos.
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.acopia'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.acopia'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'com.google.androidbrowserhelper:locationdelegation:1.1.1'
+}

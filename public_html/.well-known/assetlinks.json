@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.acopia",
+    "sha256_cert_fingerprints": ["4A:14:96:64:DB:5E:D0:FB:AC:A2:E1:7C:CE:22:41:89:C7:E1:0A:EA:93:21:80:97:98:FB:BE:86:44:66:77:C0"]
+  }
+}]

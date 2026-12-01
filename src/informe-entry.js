@@ -70,6 +70,13 @@ async function crear(hoja, meta) {
     });
     y += 6;
   } else if (meta.vacio) { doc.setFontSize(10); doc.setTextColor(...GRIS); doc.text(meta.vacio, M, y + 6); y += 14; }
+  // tablero del informe: indicadores y gráficos (vectorial)
+  const dash = hoja.querySelector('.pr-dash');
+  if (dash) {
+    const vb = (dash.getAttribute('viewBox') || '0 0 1000 400').split(/\s+/).map(Number), h = W * vb[3] / vb[2];
+    await dibujar(dash, doc, { x: M, y: y + 1, width: W, height: h });
+    y += h + 7;
+  }
 
   // tablas: totales por lote y detalle (u orden de despacho)
   const tabla = (h3, el) => {

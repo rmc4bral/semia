@@ -304,7 +304,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   }, [liveShown]);
   const effVar = varOpts.some(o => o.value === varSel) ? varSel : 'all';
   const dashState = useMemo(() => (effVar === 'all' ? liveShown : { ...liveShown, silos: liveShown.silos.filter(x => x.grano === effVar) }), [liveShown, effVar]);
-  const estOpts = [{ value: 'all', label: 'Todas las secciones', meta: `${state.lots.length} lotes` }, ...estList.map(e => ({ value: e.id, label: e.nombre, meta: `${e.sigla} · ${e.n} lotes` }))];
+  const estOpts = [{ value: 'all', label: 'Todas las secciones' }, ...estList.map(e => ({ value: e.id, label: e.nombre }))];
   const maps = state.maps || [];
   useEffect(() => {
     let on = true;
@@ -546,11 +546,11 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   }, [tab]);
   const tabs = isAdmin ? [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
-    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'mapas', label: 'Mapas', icon: 'map', desk: true },
+    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'imprimir', label: 'Informe', icon: 'printer', desk: true }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'mapas', label: 'Mapas', icon: 'map', desk: true },
     { k: 'usuarios', label: 'Usuarios', icon: 'users', desk: true }, { k: 'ajustes', label: 'Ajustes', icon: 'gear', desk: true }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
   ] : [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },
-    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
+    { k: 'estadisticas', label: 'Estadísticas', icon: 'chart' }, { k: 'imprimir', label: 'Informe', icon: 'printer', desk: true }, { k: 'lotes', label: 'Lotes', icon: 'lots' }, { k: 'perfil', label: 'Perfil', icon: 'user', desk: true },
   ];
   // menús que el rol no puede ver vuelven a Inicio
   useEffect(() => { if (!isAdmin && ['usuarios', 'ajustes', 'mapas'].includes(tab)) setTab('mapa'); }, [tab, isAdmin]); // eslint-disable-line
@@ -590,7 +590,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         {tabs.map((t, i) => (
           <React.Fragment key={t.k}>
             {i === 2 && <button type="button" className="nav-add" onClick={() => onAdd()} aria-label="Nueva silobolsa"><i><Icon name="plus" size={30} strokeWidth="3" /></i><span>Nueva silobolsa</span></button>}
-            <button type="button" className={`nav-item ${tab === t.k || (tab === 'imprimir' && t.k === 'silos') ? 'is-on' : ''} ${t.desk ? 'nav-desk' : ''}`} onClick={() => goTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}>
+            <button type="button" className={`nav-item ${tab === t.k ? 'is-on' : ''} ${t.desk ? 'nav-desk' : ''}`} onClick={() => goTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}>
               <i className="nav-ic"><Icon name={t.icon} size={20} /></i><span>{t.label}</span>
               {t.k === 'mapas' && mapJob && (mapJob.stage === 'convert' || mapJob.stage === 'upload') && <i className="nav-pct">{Math.round(mapJob.pct)}%</i>}
             </button>
@@ -669,7 +669,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
             </div>
           </div>
         )}
-        {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} store={store} onState={setState} inEst={inEst} onBack={() => setTab('silos')} />}
+        {tab === 'imprimir' && <PrintScreen state={state} me={me} geo={geo} store={store} onState={setState} secciones={estList} fixedSec={supEst && estList.some(e => e.id === supEst) ? supEst : null} />}
         {tab === 'silos' && <SilosScreen state={state} me={me} store={store} onState={setState} onOpenSilo={showCard} onDespacho={setDesp} onPrint={() => setTab('imprimir')} onExportCsv={isAdmin ? exportCsv : null} onExportKml={isAdmin ? exportKmlFile : null} est={effEst} estOpts={estFilterOpts ? estOpts : null} onEst={setEstId} inEst={inEst} />}
         {tab === 'estadisticas' && <StatsScreen state={state} me={me} est={effEst} estOpts={estFilterOpts ? estOpts : onSetEst ? estOpts.filter(o => o.value !== 'all') : null} onEst={estFilterOpts ? setEstId : onSetEst} inEst={inEst} onOpenSilo={showCard} />}
         {tab === 'lotes' && <LotsScreen state={liveAll} onEditLot={isAdmin ? setLotEdit : null} onShowLot={n => { setSelLot(n); setSelSilo(null); setTab('mapa'); }} onOpenSilo={showCard} est={effEst} estOpts={estFilterOpts ? estOpts : onSetEst ? estOpts.filter(o => o.value !== 'all') : null} onEst={estFilterOpts ? setEstId : onSetEst} inEst={inEst} />}

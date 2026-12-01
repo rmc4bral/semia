@@ -84,9 +84,8 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
   const bw = 5.5;
   return (
     <svg className="pr-map" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Mapa con ${labels.length} silobolsas`}>
-      <defs><clipPath id={`prc-${H}`}><rect x="0" y="0" width={W} height={H} /></clipPath></defs>
       <rect x="0" y="0" width={W} height={H} className="pr-bg" />
-      <g clipPath={`url(#prc-${H})`}>
+      <g>
       {lotsSvg.map(x => <path key={x.l.id || x.l.num} d={x.d} className="pr-lot" />)}
       {lotsSvg.map(x => <text key={'t' + (x.l.id || x.l.num)} x={x.c[0]} y={x.c[1]} className="pr-lot-t" textAnchor="middle" dominantBaseline="middle">{isSiloLot(x.l) ? `Lote ${x.l.num}` : x.l.num}{x.l.nombre ? ` · ${x.l.nombre}` : ''}</text>)}
       {route && <path d={route} className="pr-route" />}
@@ -94,7 +93,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
       {labels.map(g => (
         <g key={g.s.id}>
           {g.box.lead && <line x1={g.m[0]} y1={g.m[1]} x2={g.box.x + g.box.w / 2} y2={g.box.y + g.box.h / 2} className="pr-lead" />}
-          {g.b ? <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag" strokeWidth={bw} style={{ stroke: varColor(g.s.grano, state) }} /> : <circle cx={g.a[0]} cy={g.a[1]} r={bw / 2 + 1} className="pr-bag-dot" style={{ fill: varColor(g.s.grano, state) }} />}
+          {g.b ? <><line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag-halo" strokeWidth={bw + 2.4} /><line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag" strokeWidth={bw} style={{ stroke: varColor(g.s.grano, state) }} /></> : <circle cx={g.a[0]} cy={g.a[1]} r={bw / 2 + 1} className="pr-bag-dot" style={{ fill: varColor(g.s.grano, state) }} />}
           {g.b && <><circle cx={g.a[0]} cy={g.a[1]} r="2.6" className="pr-a" /><circle cx={g.b[0]} cy={g.b[1]} r="2.6" className="pr-b" /></>}
           <rect x={g.box.x} y={g.box.y} width={g.box.w} height={g.box.h} rx="3" className="pr-lab" />
           <text x={g.box.x + 4} y={g.box.y + FONT + 2} className="pr-id" fontSize={FONT}>{g.l1}</text>

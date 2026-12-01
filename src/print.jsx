@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, fmtNum, fmtDay, dayOf, isoDay } from './ui.jsx';
-import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid } from './geo.js';
+import { siloLot, isSiloLot, lotName, estanciaNombre, sortLots, poleLabel, centroid, pointInPoly } from './geo.js';
 import { varColor } from './colors.js';
 import { prioLabel, estadoOf, ESTADOS, userName } from './modals.jsx';
 
 /* ---------- Impresión: posición de silobolsas por lote (mapa vectorial + totales + tabla) ---------- */
 const T = kg => (+kg || 0) / 1000;
+// bolsa cuyo punto cae fuera del polígono de su lote (p. ej. registrada con el GPS desde otro lugar)
+export const fueraDeLote = (s, state) => { const l = siloLot(s, state.lots); return !!(l?.poly?.length > 2 && s.map && !pointInPoly(s.map, l.poly)); };
 const shortName = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] || ''; };
 // La hoja es siempre A4 vertical: el mapa va compacto (proporción 1000 × 560, unos 190 × 106 mm) y deja lugar a las tablas.
 // Letra de las etiquetas: 16 unidades ≈ 3 mm ≈ 8,5 pt, la misma que las tablas.
@@ -46,10 +48,14 @@ function placeLabels(items, blocked, H) {
 
 function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
   const data = useMemo(() => {
-    const pts = zoom ? [] : lots.flatMap(l => l.poly || []);
-    silos.forEach(s => { if (s.map) pts.push(s.map); if (s.map2) pts.push(s.map2); });
+    // si alguna bolsa quedó registrada fuera de su lote, acercar mostraría un recorte sin lotes: se encuadran los lotes completos
+    const zoomOk = zoom && !silos.some(s => fueraDeLote(s, state)) && lots.some(l => l.poly?.length > 2);
+    const anyFuera = silos.some(s => fueraDeLote(s, state));
+    const pts = zoomOk ? [] : lots.flatMap(l => l.poly || []);
+    // las bolsas fuera de su lote no estiran el encuadre (si están lejos, los lotes quedarían diminutos)
+    silos.forEach(s => { if (anyFuera && fueraDeLote(s, state)) return; if (s.map) pts.push(s.map); if (s.map2) pts.push(s.map2); });
     if (!pts.length) return null;
-    if (zoom) { // acercar a las bolsas, con un margen de ~120 m alrededor
+    if (zoomOk) { // acercar a las bolsas, con un margen de ~120 m alrededor
       const m = 120 / (geo?.metersPerUnit || 1); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
       pts.push([x0 - m, y0 - m], [x1 + m, y1 + m]);
@@ -68,7 +74,9 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
       return { ...g, i, m, ux, uy, nx, ny, l1: ordered ? `${i + 1}. ${g.s.id}` : g.s.id, l2: g.s.grano || 'Sin variedad' };
     });
     const blocked = sel.map(g => { const xs = [g.a[0], (g.b || g.a)[0]], ys = [g.a[1], (g.b || g.a)[1]]; return { x: Math.min(...xs) - 3, y: Math.min(...ys) - 3, w: Math.abs(xs[1] - xs[0]) + 6, h: Math.abs(ys[1] - ys[0]) + 6 }; });
-    const labels = placeLabels(items, blocked, H);
+    // solo se etiquetan las bolsas que caen dentro del encuadre
+    const inView = g => g.m[0] >= 0 && g.m[0] <= W && g.m[1] >= 0 && g.m[1] <= H;
+    const labels = placeLabels(items.filter(inView), blocked, H);
     // escala gráfica y norte
     const mpu = geo?.metersPerUnit || null; let scale = null;
     if (mpu) { const mPx = mpu / k; const target = 160 * mPx; const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(v => v >= target * .6) || 5000; scale = { m: nice, px: nice / mPx }; }
@@ -136,6 +144,7 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
     : k === 'lote' ? (a, b) => String(a.lote).localeCompare(String(b.lote), 'es', { numeric: true }) || a.id.localeCompare(b.id)
     : k === 'fecha' ? (a, b) => String(a.creadoEn).localeCompare(String(b.creadoEn)) : (a, b) => a.id.localeCompare(b.id)).map(x => x.id));
   const lots = lotsAll.filter(l => lotSel.has(l.id));
+  const fuera = silos.filter(x => fueraDeLote(x, state));
   const ctx = ctxOn ? state.silos.filter(s => lotSel.has(siloLot(s, state.lots)?.id) && !s.fin && !silos.includes(s)) : [];
   const toggleLot = id => setLotSel(v => { const n = new Set(v); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggle = id => setOff(v => { const n = new Set(v); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -238,6 +247,7 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
               <button type="button" role="radio" aria-checked={zoom} className={`pick ${zoom ? 'is-on' : ''}`} onClick={() => setZoom(true)}>Acercar a las bolsas</button>
             </div>
           </Field>
+          {fuera.length > 0 && <p className="pr-warn" role="status"><Icon name="alert" size={15} /><span>{fuera.length === 1 ? `${fuera[0].id} está ubicada fuera de su lote` : `${fuera.length} bolsas están ubicadas fuera de su lote (${fuera.slice(0, 3).map(x => x.id).join(', ')}${fuera.length > 3 ? '…' : ''})`}. El mapa muestra los lotes completos; corregí la ubicación desde la ficha de la bolsa.</span></p>}
           <button type="button" role="checkbox" aria-checked={ctxOn} className={`check ${ctxOn ? 'is-on' : ''}`} onClick={() => setCtxOn(v => !v)}><span className="check-box">{ctxOn && <Icon name="check" size={14} />}</span>Mostrar en gris las demás bolsas del lote</button>
           <button type="button" role="checkbox" aria-checked={finOk} className={`check ${finOk ? 'is-on' : ''}`} onClick={() => setFinOk(v => !v)}><span className="check-box">{finOk && <Icon name="check" size={14} />}</span>Incluir bolsas finalizadas</button>
         </aside>

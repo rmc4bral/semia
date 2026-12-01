@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave } from './ui.jsx';
+import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
 import { detectMode, createStore, resolvePhoto } from './store.js';
 import { fmtFecha, parseFecha, readMapFile, defaultCorners } from './maplayers.js';
 import { buildGeo, locateLot, controlPoints, metersBetween, pointInPoly, snapToBorder, isSiloLot, normalizeState, siloLot, lotName } from './geo.js';
@@ -93,6 +93,29 @@ function GeoGate({ onDone, required, onBack, est }) {
         {required && st !== 'nogps' ? onBack && <Button variant="ghost" className="block" onClick={onBack}>Cambiar sección</Button>
           : <Button variant="ghost" className="block" onClick={() => { if (!required) { try { sessionStorage.setItem('semia.geoLater', '1'); } catch { /* */ } } onDone(false); }}>{st === 'nogps' ? 'Continuar' : 'Ahora no'}</Button>}
       </div>
+    </div>
+  );
+}
+
+/* ---------- Dispositivo deshabilitado por el administrador ---------- */
+function Bloqueado({ info, store, onOk }) {
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  async function reintentar() {
+    setBusy(true); setMsg('');
+    try { if (store && store.mode !== 'local') await store.rev(); onOk(); }
+    catch (e) { setMsg(e.bloqueado ? 'Sigue deshabilitado. Pedile al administrador que lo vuelva a habilitar.' : e.status === 401 ? '' : 'Sin conexión: revisá tu internet y reintentá.'); if (e.status === 401) onOk(); }
+    setBusy(false);
+  }
+  return (
+    <div className="geo-gate dev-block" role="alert">
+      <div className="geo-gate-art" aria-hidden="true"><span className="geo-gate-dot is-off"><Icon name="alert" size={30} /></span></div>
+      <div className="geo-gate-txt">
+        <h1>App deshabilitada</h1>
+        <p className="muted">El administrador de Acopia deshabilitó este dispositivo{info?.desde ? ` el ${fmtDay(isoDay(new Date(info.desde)))}` : ''}. Mientras siga así no se pueden ver ni cargar datos desde acá.</p>
+        <p className="muted">Si necesitás usarlo, pedile que lo vuelva a habilitar desde Usuarios → Dispositivos.</p>
+        {msg && <p className="dev-block-msg">{msg}</p>}
+      </div>
+      <div className="geo-gate-act"><Button variant="primary" className="block" icon="check" onClick={reintentar} disabled={busy}>{busy ? 'Comprobando…' : 'Ya me habilitaron'}</Button></div>
     </div>
   );
 }
@@ -604,6 +627,8 @@ function App() {
   const [theme, setThemeRaw] = useState(pref.get('theme', 'light')); // claro por defecto; cada usuario puede elegir oscuro
   const [geoGate, setGeoGate] = useState(null); // null = revisando · 'ask' · 'ok' · 'off' · 'nogps'
   const [supEst, setSupEst] = useState(() => { try { return sessionStorage.getItem('semia.estSup'); } catch { return null; } });
+  const [bloqueado, setBloqueado] = useState(null); // el administrador deshabilitó este dispositivo
+  useEffect(() => { const f = e => setBloqueado(e.detail || {}); window.addEventListener('acopia:bloqueado', f); return () => window.removeEventListener('acopia:bloqueado', f); }, []);
   useEffect(() => {
     (async () => {
       try {
@@ -656,6 +681,7 @@ function App() {
     tick();
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('focus', wake); window.removeEventListener('online', wake); };
   }, [syncOn, boot.store]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (bloqueado) return <Bloqueado info={bloqueado} store={boot.store} onOk={() => { setBloqueado(null); location.reload(); }} />;
   if (boot.phase === 'loading') return <div className="splash"><Logo size={56} /><span className="muted">Cargando Acopia…</span></div>;
   const { store } = boot;
   if (!boot.me) return <Login store={store} mode={store.mode} onLogged={({ me, state }) => { applyUserTheme(me); go('/dashboard/inicio', true); setBoot(b => ({ ...b, me, state: normalizeState(state) })); }} />;

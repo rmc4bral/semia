@@ -1556,3 +1556,23 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 @media (max-width: 1199px) { .pr-layout { grid-template-columns: minmax(0, 1fr); } .pr-pick { position: static; } .print-screen .print-sheet { justify-self: center; } }
 .pr-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 6px; background: color-mix(in srgb, var(--p-media) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-media) 45%, transparent); font-size: 12.5px; line-height: 1.45; }
 .pr-warn .ic { flex: none; margin-top: 1px; color: var(--p-media); }
+
+/* ---------- Usuarios → Dispositivos ---------- */
+.dev-sec { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.dev-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 4px; }
+.dev-head h2 { font-size: 18px; }
+.dev-list { flex: none !important; }
+.dev-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.dev-row:last-child { border-bottom: 0; }
+.dev-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; background: var(--surface-2); color: var(--text); }
+.dev-ic.is-apk { background: color-mix(in srgb, var(--accent) 18%, transparent); color: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+.dev-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dev-main b { font-weight: 600; overflow-wrap: anywhere; }
+.dev-yo { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.dev-state { flex: none; padding: 1px 8px; border-radius: 6px; font: 600 11px/1.6 var(--font); --pc: var(--p-baja); color: var(--pc); background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 42%, transparent); }
+.dev-state.is-off { --pc: var(--p-alta); }
+.dev-row.is-off .dev-main b, .dev-row.is-off .dev-ic { opacity: .65; }
+@media (max-width: 560px) { .dev-row { flex-wrap: wrap; } .dev-main { flex-basis: calc(100% - 48px); } .dev-state { margin-left: 48px; } .dev-row .btn { margin-left: auto; } }
+.dev-block .geo-gate-dot.is-off { background: color-mix(in srgb, var(--p-alta) 18%, var(--surface)); color: var(--p-alta); box-shadow: 0 0 0 12px color-mix(in srgb, var(--p-alta) 12%, transparent); }
+.dev-block-msg { color: var(--p-alta); font-weight: 600; }
+.screen > .user-list { flex: none; }

@@ -132,6 +132,23 @@ for i in 1 2 3 4; do curl -s -o /dev/null "${J[@]}" -d '{"nombre":"A","apellido"
 chk contacto-limite "$(curl -s "${J[@]}" -d '{"nombre":"A","apellido":"B","email":"a@b.co","tel":"2346555000","empresa":"C"}' $B/api.php?action=contact)" 'varias consultas'
 # nombre y apellido por separado
 chk apellido "$(curl -s -b $A "${J[@]}" -d '{"u":{"user":"peon","nombre":"Juan","apellido":"Pérez","rol":"operador"}}' $B/api.php?action=saveUser)" '"nombre":"Juan","apellido":"Pérez"'
+# dispositivos: registro, bloqueo y rehabilitación (solo administrador)
+DA=(-H 'X-Acopia-Device: aaaaaaaaaaaaaaaa1111' -H 'X-Acopia-Kind: web'); DO=(-H 'X-Acopia-Device: bbbbbbbbbbbbbbbb2222' -H 'X-Acopia-Kind: apk' -H 'X-Acopia-Model: SM-A515F - Android 13')
+curl -s -o /dev/null -b $A "${DA[@]}" $B/api.php?action=rev; curl -s -o /dev/null -b $O "${DO[@]}" $B/api.php?action=rev
+R=$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)
+chk disp-lista "$R" '"id":"bbbbbbbbbbbbbbbb2222","primero":"[^"]*","bloqueado":false,"user":"peon","tipo":"apk"'
+chk disp-modelo "$R" '"modelo":"SM-A515F - Android 13"'
+chk disp-este "$R" '"este":"aaaaaaaaaaaaaaaa1111"'
+chk disp-supervisor "$(curl -s -b $O "${DO[@]}" $B/api.php?action=devices)" 'Solo el administrador'
+chk disp-propio "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"aaaaaaaaaaaaaaaa1111","bloqueado":true}' $B/api.php?action=setDevice)" 'estás usando'
+chk disp-bloquear "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"bbbbbbbbbbbbbbbb2222","bloqueado":true}' $B/api.php?action=setDevice)" '"bloqueado":true,"user":"peon"'
+chk disp-bloqueado-423 "$(curl -s -o /dev/null -w '%{http_code}' -b $O "${DO[@]}" $B/api.php?action=state)" '^423$'
+chk disp-bloqueado-msg "$(curl -s -b $O "${DO[@]}" $B/api.php?action=rev)" '"bloqueado":true'
+chk disp-bloqueado-login "$(curl -s "${J[@]}" "${DO[@]}" -d '{"user":"peon","pass":"campo123"}' $B/api.php?action=login)" 'deshabilitado'
+chk disp-otro-ok "$(curl -s -b $O $B/api.php?action=rev)" '"ok":true'
+chk disp-habilitar "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"bbbbbbbbbbbbbbbb2222","bloqueado":false}' $B/api.php?action=setDevice)" '"id":"bbbbbbbbbbbbbbbb2222","primero":"[^"]*","bloqueado":false'
+chk disp-vuelve "$(curl -s -b $O "${DO[@]}" $B/api.php?action=rev)" '"ok":true'
+chk disp-id-malo "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"x","bloqueado":true}' $B/api.php?action=setDevice)" 'inválido'
 # varias silobolsas a la vez: modificar y eliminar (solo administrador)
 chk bulk-supervisor "$(curl -s -b $O "${J[@]}" -d '{"ids":["RB16001"],"set":{"prio":"alta"}}' $B/api.php?action=bulkSilos)" 'Solo el administrador'
 chk bulk-sin-cambios "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16001"],"set":{}}' $B/api.php?action=bulkSilos)" 'No hay cambios'

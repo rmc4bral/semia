@@ -481,7 +481,69 @@ export function UsersScreen({ state, me, store, onState }) {
           </div>
         ))}
       </div>
+      <DevicesGroup state={state} me={me} store={store} />
     </div>
+  );
+}
+
+/* ---------- Dispositivos: dónde se usa Acopia y bloqueo de un teléfono ---------- */
+const hace = iso => {
+  if (!iso) return '—';
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 2) return 'activo ahora'; if (m < 60) return `hace ${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24); return d < 30 ? `hace ${d} día${d === 1 ? '' : 's'}` : fmtDay(isoDay(new Date(iso)));
+};
+function devName(x) {
+  const ua = x.ua || '';
+  const os = /Android/.test(ua) ? `Android${(ua.match(/Android ([\d.]+)/) || [])[1] ? ' ' + ua.match(/Android ([\d.]+)/)[1].split('.')[0] : ''}` : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Otro';
+  const br = /EdgA?\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
+  const model = (x.modelo || '').split(' - ')[0];
+  return x.tipo === 'apk' ? { t: 'App Android', d: [model, model ? '' : os].filter(Boolean).join(' ') || os } : x.tipo === 'pwa' ? { t: 'App instalada', d: [model, os].filter(Boolean).join(' · ') } : { t: br, d: [model, os].filter(Boolean).join(' · ') };
+}
+function DevicesGroup({ state, me, store }) {
+  const toast = useToast();
+  const [list, setList] = useState(null), [este, setEste] = useState(null), [ask, setAsk] = useState(null), [solo, setSolo] = useState('apk'), [busy, setBusy] = useState(false);
+  const load = async () => { try { const r = await store.devices(); setList(r.items || []); setEste(r.este); } catch (e) { setList([]); toast(e.message, 'error'); } };
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function set(x, bloqueado) {
+    setBusy(true);
+    try { const r = await store.setDevice(x.id, bloqueado); setList(r.items); setEste(r.este); toast(bloqueado ? 'Dispositivo deshabilitado' : 'Dispositivo habilitado de nuevo', 'ok'); setAsk(null); }
+    catch (e) { toast(e.message, 'error'); }
+    setBusy(false);
+  }
+  const quien = u => { const x = state.users.find(y => y.user === u); return x ? fullName(x) : u || '—'; };
+  const items = (list || []).filter(x => solo === 'all' || x.tipo === 'apk');
+  const nApk = (list || []).filter(x => x.tipo === 'apk').length, nOff = (list || []).filter(x => x.bloqueado).length;
+  return (
+    <section className="dev-sec" aria-labelledby="dev-h">
+      <div className="dev-head">
+        <div><h2 id="dev-h">Dispositivos</h2><p className="muted small">{list == null ? 'Cargando…' : `${nApk} con la app Android · ${(list || []).length} en total${nOff ? ` · ${nOff} deshabilitado${nOff === 1 ? '' : 's'}` : ''}`}</p></div>
+        <Segmented size="sm" value={solo} onChange={setSolo} options={[{ value: 'apk', label: 'App Android' }, { value: 'all', label: 'Todos' }]} />
+      </div>
+      <div className="list-card dev-list">
+        {list != null && !items.length && <div className="empty"><Icon name="phone" size={26} /><p>{solo === 'apk' ? 'Todavía nadie ingresó desde la app Android. Aparecen acá en cuanto alguien inicia sesión con la APK.' : 'Todavía no hay dispositivos registrados.'}</p></div>}
+        {items.map(x => { const n = devName(x); const yo = x.id === este; return (
+          <div className={`dev-row ${x.bloqueado ? 'is-off' : ''}`} key={x.id}>
+            <span className={`dev-ic is-${x.tipo || 'web'}`} aria-hidden="true"><Icon name={x.tipo === 'apk' || x.tipo === 'pwa' || /Android|iPhone/.test(x.ua || '') ? 'phone' : 'monitor'} size={17} /></span>
+            <div className="dev-main">
+              <b>{n.t}{n.d ? <span className="muted"> · {n.d}</span> : null}{yo && <span className="dev-yo">este dispositivo</span>}</b>
+              <span className="muted small">{quien(x.user)} · {x.bloqueado ? `deshabilitado ${hace(x.bloqueadoEn)}` : `último uso ${hace(x.ultimo)}`}</span>
+            </div>
+            <span className={`dev-state ${x.bloqueado ? 'is-off' : 'is-on'}`}>{x.bloqueado ? 'Deshabilitada' : 'Habilitada'}</span>
+            {x.bloqueado
+              ? <Button size="sm" variant="primary" icon="check" disabled={busy} onClick={() => set(x, false)}>Habilitar</Button>
+              : <Button size="sm" variant="ghost" icon="close" disabled={busy || yo} title={yo ? 'Es el dispositivo que estás usando' : 'Bloquear el uso de la app en este dispositivo'} onClick={() => setAsk(x)}>Deshabilitar</Button>}
+          </div>); })}
+      </div>
+      {ask && (
+        <Modal title="Deshabilitar dispositivo" subtitle={`${devName(ask).t}${devName(ask).d ? ' · ' + devName(ask).d : ''} · ${quien(ask.user)}`} onClose={() => setAsk(null)}
+          footer={<><Button variant="ghost" onClick={() => setAsk(null)}>Cancelar</Button><Button variant="danger" icon="close" disabled={busy} onClick={() => set(ask, true)}>Deshabilitar</Button></>}>
+          <p>La app deja de funcionar en este dispositivo al instante: no puede ver ni cargar datos, aunque vuelva a iniciar sesión. Los datos que ya cargó se conservan.</p>
+          <p className="muted">Podés volver a habilitarlo cuando quieras con el botón «Habilitar».</p>
+        </Modal>
+      )}
+    </section>
   );
 }
 

@@ -33,14 +33,44 @@ export async function resolvePhoto(ref) {
   return ref;
 }
 
+/* ---------- Dispositivo ---------- */
+// Identificador propio de esta instalación (app Android, app instalada o navegador): el administrador ve
+// en Usuarios dónde se usa Acopia y puede deshabilitar un dispositivo.
+const LS_DEV = 'acopia.dispositivo', LS_APK = 'acopia.apk', LS_MODEL = 'acopia.modelo';
+function deviceInfo() {
+  let id = safeLS.get(LS_DEV);
+  if (!id || !/^[a-f0-9]{16,40}$/.test(id)) {
+    const b = new Uint8Array(12); (window.crypto || {}).getRandomValues?.(b);
+    id = [...b].map(x => x.toString(16).padStart(2, '0')).join('') || Date.now().toString(16).padEnd(16, '0');
+    safeLS.set(LS_DEV, id);
+  }
+  // la app Android (Trusted Web Activity) abre la web con este referente la primera vez
+  if (typeof document !== 'undefined' && /^android-app:\/\/app\.acopia/.test(document.referrer || '')) safeLS.set(LS_APK, '1');
+  const standalone = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches;
+  const kind = safeLS.get(LS_APK) === '1' ? 'apk' : standalone ? 'pwa' : 'web';
+  return { id, kind, model: safeLS.get(LS_MODEL) || '' };
+}
+// modelo del teléfono (Chrome lo informa aparte; el texto del navegador ya no lo trae)
+try {
+  navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).then(v => {
+    const m = [v.model, v.platform && v.platformVersion ? `${v.platform} ${v.platformVersion.split('.')[0]}` : ''].filter(Boolean).join(' - ');
+    if (m) safeLS.set(LS_MODEL, m.replace(/[^\x20-\x7E]/g, '').slice(0, 60));
+  }).catch(() => {});
+} catch { /* */ }
+export const DEVICE = deviceInfo();
+function devHeaders() { const d = deviceInfo(); return { 'X-Acopia-Device': d.id, 'X-Acopia-Kind': d.kind, ...(d.model ? { 'X-Acopia-Model': d.model.replace(/[^\x20-\x7E]/g, '') } : {}) }; }
+// el servidor responde 423 si el administrador deshabilitó este dispositivo
+function blocked(j) { try { window.dispatchEvent(new CustomEvent('acopia:bloqueado', { detail: j })); } catch { /* */ } }
+
 /* ---------- API ---------- */
 async function api(action, body) {
-  const opt = body === undefined ? { credentials: 'same-origin' } : {
-    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  const opt = body === undefined ? { credentials: 'same-origin', headers: devHeaders() } : {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...devHeaders() }, body: JSON.stringify(body),
   };
   const r = await fetch(`api.php?action=${action}`, { cache: 'no-store', ...opt });
   let j; try { j = await r.json(); } catch { throw new Error('Respuesta inválida del servidor'); }
-  if (!r.ok || j.ok === false) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; throw e; }
+  if (r.status === 423 && j.bloqueado) blocked(j);
+  if (!r.ok || j.ok === false) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.bloqueado = !!j.bloqueado; throw e; }
   return j;
 }
 
@@ -50,6 +80,7 @@ function apiUpload(action, body, onProgress) {
     const x = new XMLHttpRequest();
     x.open('POST', `api.php?action=${action}`); x.withCredentials = true;
     x.setRequestHeader('Content-Type', 'application/json');
+    Object.entries(devHeaders()).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
     x.onerror = () => rej(new Error('Sin conexión con el servidor. Revisá tu internet y reintentá.'));
     x.ontimeout = () => rej(new Error('El servidor tardó demasiado. Reintentá con una imagen más liviana.'));
@@ -60,6 +91,7 @@ function apiUpload(action, body, onProgress) {
           ? 'El servidor rechazó el archivo por tamaño. En hPanel → Avanzado → Configuración de PHP subí post_max_size y upload_max_filesize a 64M.'
           : `Respuesta inválida del servidor (${x.status})`));
       }
+      if (x.status === 423 && j.bloqueado) blocked(j);
       if (x.status >= 400 || j.ok === false) return rej(new Error(j.error || `Error ${x.status}`));
       res(j);
     };
@@ -139,6 +171,8 @@ export function createStore(mode) {
     async logout() { if (local) sessDel(); else await api('logout', {}).catch(() => {}); },
     async reload() { if (local) return publicState(localLoad()); return (await api('state')).state; },
     async rev() { if (local) return null; return (await api('rev')).rev; },
+    async devices() { if (local) return { items: [], este: DEVICE.id }; const j = await api('devices'); return { items: j.items, este: j.este }; },
+    async setDevice(id, bloqueado) { const j = await api('setDevice', { id, bloqueado }); return { items: j.items, este: j.este }; },
 
     async uploadPhoto(siloId, dataUrl) {
       if (!dataUrl) return null;

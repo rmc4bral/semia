@@ -748,6 +748,15 @@ switch ($action) {
     out(['ok' => true, 'state' => $state]);
   }
 
+  case 'docNum': {
+    // número correlativo de cada documento impreso (informe de existencias u orden de extracción)
+    requireUser(); $t = body()['tipo'] ?? '';
+    if (!in_array($t, ['informe', 'orden'], true)) fail('Tipo de documento inválido');
+    $n = 0;
+    $state = withData(function (&$d) use ($t, &$n) { $d['docs'] = $d['docs'] ?? []; $n = (int)($d['docs'][$t] ?? 0) + 1; $d['docs'][$t] = $n; return publicState($d); }, true);
+    out(['ok' => true, 'n' => $n, 'state' => $state]);
+  }
+
   case 'saveConfig': {
     // forma de registrar las silobolsas: rápido (un punto, a la mitad de la bolsa) o preciso (cabecera y cola)
     requireAdmin(); $b = body();

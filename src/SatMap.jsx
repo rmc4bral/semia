@@ -123,10 +123,10 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const tip = `<span class="tip-h"><b>${esc(s.id)}</b><i class="tip-var" style="color:${vc}" title="${esc(s.grano || 'Sin variedad')}">${varIcon(s.grano, 15)}</i></span><span class="tip-kg">${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}</span>`;
       // cada silobolsa es un punto blanco (en un lote hay 10 a 15: las líneas se solapaban)
       const at = b ? L.latLng((L.latLng(a).lat + L.latLng(b).lat) / 2, (L.latLng(a).lng + L.latLng(b).lng) / 2) : a;
-      g.addLayer(L.circleMarker(at, { className: 'sat-dot-hit', radius: 15, stroke: false, fillOpacity: 0 }).on('click', pick));
+      g.addLayer(L.circleMarker(at, { className: 'sat-dot-hit', radius: 12, stroke: false, fillOpacity: 0 }).on('click', pick));
       // círculo vectorial (más liviano que un marcador HTML por bolsa)
       // color de la variedad, sin borde; la seleccionada lleva un aro blanco
-      const mk = L.circleMarker(at, { className: `sat-dot ${sel ? 'is-sel' : ''}`, radius: sel ? 8 : 6, stroke: sel, weight: 3, color: '#fff', fillColor: vc, fillOpacity: 1 });
+      const mk = L.circleMarker(at, { className: `sat-dot ${sel ? 'is-sel' : ''}`, radius: sel ? 5.5 : 4, stroke: sel, weight: 2, color: '#fff', fillColor: vc, fillOpacity: 1 });
       if (sel) mk.on('add', () => mk.bringToFront());
       mk.on('click', pick);
       mk.bindTooltip(tip, { direction: 'top', offset: [0, -6], className: 'sat-tip', permanent: sel });

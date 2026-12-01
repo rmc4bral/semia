@@ -553,10 +553,18 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   // clima: en la posición del GPS o, sin GPS, en el centro del campo
   const campo = useMemo(() => { const l = geo && lots.find(x => x.poly?.length > 2); if (!l) return null; const c = l.poly.reduce((a, p) => [a[0] + p[0] / l.poly.length, a[1] + p[1] / l.poly.length], [0, 0]); return geo.toLatLng(c); }, [geo, lots]);
   const climaAt = fix ? [fix.lat, fix.lng] : campo;
+  // en la computadora los controles flotan sobre el título: el título reserva exactamente ese ancho (crece con el clima)
+  const topRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = topRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const set = () => { const w = el.querySelector('.top-act')?.getBoundingClientRect().width || 0; if (w) document.documentElement.style.setProperty('--hdr-r', `${Math.ceil(w) + 48}px`); };
+    const ro = new ResizeObserver(set); ro.observe(el); const a = el.querySelector('.top-act'); if (a) ro.observe(a); set();
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="topbar" ref={topRef}>
         <div className="brand"><Logo size={32} /><div className="brand-txt"><b>Acopia</b><span>{effEst !== 'all' ? estList.find(e => e.id === effEst)?.nombre : state.estancia.nombre}</span></div></div>
         <div className="top-act">
           {climaAt && <Clima lat={climaAt[0]} lng={climaAt[1]} />}

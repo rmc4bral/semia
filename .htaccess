@@ -9,6 +9,19 @@ ErrorDocument 404 /404.html
 </FilesMatch>
 RedirectMatch 403 ^/?(.*/)?(backups|datos)/
 
+# App Android: verificación del dominio (Trusted Web Activity) y descarga de la APK
+AddType application/json .json
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_headers.c>
+  <FilesMatch "^assetlinks\.json$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+  <FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment; filename=acopia.apk"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
 # Forzar HTTPS (necesario para GPS y cámara en el celular)
 <IfModule mod_rewrite.c>
   RewriteEngine On

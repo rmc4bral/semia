@@ -33,7 +33,7 @@ function mainCluster(lotLLs) {
 }
 
 export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, onSelectLot, selectedSilo, onSelectSilo, pickMode, onPick, gps, onNeedGeoref, editing, onVertexMove, onInsertVertex, onSelectVertex, overlays = [], overlayOpacity = 1, mapEdit, onMapCorners, capture, moving, onMoveDraft, fitKey = '' }) {
-  const el = useRef(null), map = useRef(null), layers = useRef({}), fitted = useRef(false), editFit = useRef(null), lastFit = useRef(null);
+  const el = useRef(null), map = useRef(null), layers = useRef({}), fitted = useRef(false), editFit = useRef(null), lastFit = useRef(null), home = useRef(null);
   const cb = useRef({}); cb.current = { onUserPan, onSelectLot, onSelectSilo, onPick, pickMode, geo, selectedLot, editing, onVertexMove, onInsertVertex, onSelectVertex, onMapCorners, mapEdit, onMoveDraft };
   const warp = useRef({});
   const colorEl = useRef(null), lotLL = useRef([]);
@@ -47,7 +47,13 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
     const colorPane = m.createPane('semiaColor'); colorPane.style.zIndex = 250; colorPane.style.pointerEvents = 'none';
     L.tileLayer(SAT, { maxZoom: 19, pane: 'semiaColor' }).addTo(m);
     colorEl.current = colorPane;
-    L.control.zoom({ position: 'topright' }).addTo(m);
+    const zc = L.control.zoom({ position: 'topright' }).addTo(m);
+    // tercer botón: centrar (vuelve al encuadre original de la sección)
+    const fit = L.DomUtil.create('a', 'leaflet-control-fit', zc.getContainer());
+    fit.href = '#'; fit.title = 'Centrar mapa'; fit.setAttribute('role', 'button'); fit.setAttribute('aria-label', 'Centrar mapa');
+    fit.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.2"/></svg>';
+    L.DomEvent.disableClickPropagation(fit);
+    L.DomEvent.on(fit, 'click', e => { L.DomEvent.preventDefault(e); if (home.current) m.flyToBounds(home.current, { padding: [14, 14], duration: 0.6 }); });
     const pane = m.createPane('semiaMaps'); pane.style.zIndex = 350; pane.style.pointerEvents = 'none';
     const upd = () => updClip(m, colorPane, lotLL.current);
     m.on('zoomend viewreset', upd);
@@ -87,7 +93,8 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       l.subs?.forEach(s => g.addLayer(L.polygon(s.poly.map(p => geo.toLatLng(p)), { className: 'sat-sub', weight: 1, fill: false, interactive: false, dashArray: '4 4' })));
     });
     lotLL.current = src.map(l => l.poly.map(p => geo.toLatLng(p)));
-    if ((!fitted.current || lastFit.current !== fitKey) && all.length && !editing) { map.current.fitBounds(L.latLngBounds(mainCluster(lotLLs) || all), { padding: [14, 14] }); fitted.current = true; lastFit.current = fitKey; }
+    if (all.length && !editing) home.current = L.latLngBounds(mainCluster(lotLLs) || all);
+    if ((!fitted.current || lastFit.current !== fitKey) && all.length && !editing) { map.current.fitBounds(home.current, { padding: [14, 14] }); fitted.current = true; lastFit.current = fitKey; }
     updClip(map.current, colorEl.current, lotLL.current);
   }, [geo, data.lots, selectedLot, editing, fitKey]);
 

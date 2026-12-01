@@ -286,7 +286,9 @@ with sync_playwright() as p:
               const navBg = innerWidth >= 1024 ? g('.nav') : pill.backgroundColor;
               const toRgb = h => { const d=document.createElement('i'); d.style.color=h; document.body.appendChild(d); const c=getComputedStyle(d).color; d.remove(); return c; };
               return [g('body'), g('.topbar'), navBg, toRgb(v('--bg')), toRgb(v('--surface'))]; }""")
-            check(cols[1] == 'rgba(0, 0, 0, 0)' and cols[0] == cols[3] and cols[2] == cols[4], f'{tag} {th}: fondo, barra y menú con los tonos de la paleta {cols}')
+            # tema claro en la computadora: menú lateral verde bosque de la paleta (#16301F)
+            navOk = cols[2] == 'rgb(22, 48, 31)' if (th == 'light' and vp[0] >= 1024) else cols[2] == cols[4]
+            check(cols[1] == 'rgba(0, 0, 0, 0)' and cols[0] == cols[3] and navOk, f'{tag} {th}: fondo, barra y menú con los tonos de la paleta {cols}')
         # mapas propios: GeoTIFF georreferenciado
         mapas(page); page.wait_for_selector('.dropzone')
         page.set_input_files('.maps-screen input[accept*=".tif"]', str(TIF)); page.wait_for_selector('.pbar'); page.wait_for_selector('.map-prev img', timeout=60000)

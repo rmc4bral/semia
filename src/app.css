@@ -1771,3 +1771,36 @@ path.sat-dot { cursor: pointer; filter: none; }
 /* filtros del mapa: uno encima del otro, misma columna y mismo ancho */
 .map-filters { display: grid; grid-auto-flow: row; justify-items: stretch; gap: 4px; }
 @media (max-width: 559px) { .map-filters { display: grid; } }
+
+/* ---------- Botón «Centrar» del mapa (debajo de + y −) ---------- */
+.leaflet-control-fit { display: grid !important; place-items: center; text-decoration: none; }
+.leaflet-control-fit svg { display: block; }
+
+/* ---------- Menú lateral de la computadora: simple y moderno ----------
+   íconos de línea sin círculo, texto claro, y un fondo redondeado que se desliza hasta la sección activa */
+@media (max-width: 1023px) { .nav-ind { transform: translateX(var(--ix, 0)); } }
+@media (min-width: 1024px) {
+  .nav { --nav-bg: var(--surface); --nav-fg: var(--text); --nav-mut: var(--muted); --nav-on: var(--surface-2); --nav-hov: color-mix(in srgb, var(--surface-2) 60%, transparent); --nav-mark: var(--accent);
+    position: relative; background: var(--nav-bg); }
+  .nav > * { position: relative; z-index: 1; }
+  .nav-ind { display: block !important; position: absolute; z-index: 0 !important; left: 10px; right: 10px; top: 0; width: auto; height: var(--ih, 44px); margin: 0;
+    border-radius: 8px; background: var(--nav-on); transform: translateY(var(--iy, 0)); transition: transform .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; pointer-events: none; }
+  .nav-ind::after { content: ''; position: absolute; right: 0; top: 50%; width: 3px; height: 18px; margin-top: -9px; border-radius: 3px 0 0 3px; background: var(--nav-mark); }
+  .nav-item, .nav-desk { gap: 14px; height: 42px; padding: 0 12px; border-radius: 8px; color: var(--nav-fg); font-size: 14px; font-weight: 500; transition: background .15s ease, color .15s ease; }
+  .nav-item:hover { background: var(--nav-hov) !important; color: var(--nav-fg); }
+  .nav-item.is-on, .nav-item.is-on:hover { background: transparent !important; color: var(--nav-fg); font-weight: 600; }
+  .nav-ic, .nav-item.is-on .nav-ic { width: 22px; height: 22px; border-radius: 0 !important; background: transparent !important; color: var(--nav-mut) !important; box-shadow: none !important; }
+  .nav-item:hover .nav-ic, .nav-item.is-on .nav-ic { color: var(--nav-fg) !important; }
+  .nav-item.is-on .nav-ic .ic { stroke-width: 2.1; }
+  .nav-foot .nav-item { color: var(--nav-mut); }
+  /* tema claro: menú verde bosque, como el modelo, con la paleta de Acopia */
+  :root[data-theme='light'] .nav { --nav-bg: #16301F; --nav-fg: #F2F6EF; --nav-mut: rgba(242, 246, 239, .62); --nav-on: rgba(255, 255, 255, .09); --nav-hov: rgba(255, 255, 255, .05); --nav-mark: #A3D95C;
+    box-shadow: 0 10px 30px -14px rgba(22, 48, 31, .55); }
+  :root[data-theme='light'] .nav-item.is-on, :root[data-theme='light'] .nav-item.is-on .nav-ic { color: #A3D95C !important; }
+  :root[data-theme='light'] .nav-brand b { color: #F2F6EF; }
+  :root[data-theme='light'] .nav-brand span { color: rgba(242, 246, 239, .6); }
+  :root[data-theme='light'] .nav-brand { --logo: #F2F6EF; }
+  :root[data-theme='light'] .nav-brand { border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 12px; padding-bottom: 18px; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .nav-ind { transition: none; } }
+.nav-start { top: 152px; }

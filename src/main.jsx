@@ -538,7 +538,9 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     const place = () => {
       const n = navRef.current, b = n && n.querySelector('.nav-item.is-on');
       if (!n || !b || b.offsetParent === null) return setNavInd({ opacity: 0 });
-      setNavInd({ transform: `translateX(${b.offsetLeft + b.offsetWidth / 2}px)`, opacity: 1 });
+      // celular: rayita que se desliza en horizontal; computadora: fondo que se desliza en vertical hasta la sección activa
+      const nr = n.getBoundingClientRect(), br = b.getBoundingClientRect();
+      setNavInd({ '--ix': `${br.left - nr.left + br.width / 2}px`, '--iy': `${br.top - nr.top + n.scrollTop}px`, '--ih': `${br.height}px`, opacity: 1 });
     };
     place(); window.addEventListener('resize', place); return () => window.removeEventListener('resize', place);
   }, [tab]);

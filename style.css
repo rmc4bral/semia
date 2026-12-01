@@ -1059,7 +1059,6 @@ path.sat-lot.is-sel { stroke: #fff; }
 path.sat-sub { stroke: rgba(255, 255, 255, .55); }
 path.sat-acc { stroke: #7DC242; fill: rgba(163, 201, 58, .12); }
 path.sat-gps { stroke: #16301F; fill: #fff; }
-path.sat-bag { stroke: #7DC242; }
 path.sat-bag.is-sel { stroke: #fff; }
 path.sat-cap { stroke: #fff; }
 path.sat-cap.is-done { stroke: #7DC242; }
@@ -2089,3 +2088,50 @@ h2 { font-weight: 500; letter-spacing: -0.025em; }
 .prio-pick .pick.is-on, .prio-pick .pick.is-media.is-on, .prio-pick .pick.is-baja.is-on { color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, transparent); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pc); }
 .prio-pick .pick.is-on::before { content: ''; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--pc); }
 .prio-pick .pick { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Color con sentido: variedades, filtros activos y funciones ---------- */
+.var-dot { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 7px; border-radius: 2px; vertical-align: 1px; }
+.silo-row.is-cols .c-var { display: flex; align-items: center; }
+.gb-name { display: inline-flex; align-items: center; }
+.silo-ic[style] { background: color-mix(in srgb, var(--vc) 16%, transparent); color: color-mix(in srgb, var(--vc) 75%, var(--text)); }
+path.sat-bag.is-sel { stroke: #fff !important; }
+.sat-silo.is-sel span { background: #fff !important; }
+/* filtro aplicado: se marca en lima para ver de un vistazo qué está recortando la lista */
+.select.is-set { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--field)); }
+.select.is-set .select-v { color: var(--text); font-weight: 600; }
+.select.is-set .select-k { color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.clear-f { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; padding: 1px 8px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); font: 600 12px/1.6 var(--font); cursor: pointer; vertical-align: 1px; }
+.clear-f:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+/* funciones: cada total con su color (como los íconos del panel de referencia) */
+.kpi-ic { --kc: var(--accent); }
+.kpi:nth-child(2) .kpi-ic { --kc: #4C8DF6; }
+.kpi:nth-child(3) .kpi-ic { --kc: #F2A93B; }
+.kpi:nth-child(4) .kpi-ic { --kc: #A578F2; }
+@media (min-width: 1024px) {
+  .kpi:not(.is-hero) .kpi-ic { background: color-mix(in srgb, var(--kc) 16%, transparent); color: color-mix(in srgb, var(--kc) 80%, var(--text)); }
+}
+.set-group:nth-child(4n+1) .set-group-head h3 .ic { --gc: #7DC242; }
+.set-group:nth-child(4n+2) .set-group-head h3 .ic { --gc: #4C8DF6; }
+.set-group:nth-child(4n+3) .set-group-head h3 .ic { --gc: #F2A93B; }
+.set-group:nth-child(4n+4) .set-group-head h3 .ic { --gc: #A578F2; }
+.set-group-head h3 .ic { background: color-mix(in srgb, var(--gc, var(--accent)) 16%, transparent); color: color-mix(in srgb, var(--gc, var(--accent)) 80%, var(--text)); }
+
+/* ---------- Selección de varias silobolsas ---------- */
+.row-sel { align-self: center; padding: 8px 4px; }
+.row-sel .check-box { width: 18px; height: 18px; }
+.check.is-mixed .check-box { border-color: var(--accent); }
+.check-dash { display: block; width: 9px; height: 2px; border-radius: 1px; background: var(--accent-fg); }
+.silo-line.has-sel { align-items: center; }
+.silo-line.is-picked { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.is-table.has-sel .silo-thead { grid-template-columns: 26px var(--cols) var(--act); }
+.is-table.has-sel .silo-line { grid-template-columns: 26px minmax(0, 1fr) var(--act); }
+.is-table .silo-thead .row-sel { padding: 0 4px; }
+.bulk-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 8px 8px 14px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.bulk-n { margin-right: auto; font-size: 13.5px; }
+.bulk-n b { font-weight: 700; }
+.bulk-ids { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.bulk-ids span { padding: 2px 7px; border-radius: 6px; background: var(--surface-2); font-size: 12px; }
+.screen-head .btn.is-on { background: var(--ink-pill); color: var(--ink-pill-fg); }
+@media (max-width: 560px) { .bulk-bar .btn span { display: inline; } .bulk-bar { gap: 6px; } .bulk-n { flex-basis: 100%; } }
+.btn.btn-danger { background: var(--danger); color: #fff; box-shadow: none; }
+.btn.btn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Field, TextInput, Select, Segmented, Icon, Modal, useToast, fmtKg, fmtNum, fmtDate } from './ui.jsx';
+import { Button, Field, TextInput, Select, Segmented, Icon, Modal, useToast, fmtKg, fmtNum, fmtDate, fmtDay, isoDay } from './ui.jsx';
 import { fmtFecha } from './maplayers.js';
 import { areaHa, lotCorners, migrateGeoref, pointKey, isSiloLot, lotName, siloLot, estanciaNombre } from './geo.js';
 import { PhotoView, variedadesOf, variedadesFiltro, userName, PrioTag, PRIOS, prioOf, splitName, fullName, EstadoTag, estadoOf } from './modals.jsx';
@@ -83,9 +83,30 @@ export function LotPanel({ lot, state, geo, onEdit, onShape, onSelectSilo, onOpe
   );
 }
 
-export function SiloRow({ s, onClick, thumb, state, est, onDespacho }) {
+// En la computadora el listado de Silos va en columnas (una línea por bolsa)
+export function useWide(q = '(min-width: 1024px)') {
+  const [w, setW] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(q).matches);
+  useEffect(() => { const m = window.matchMedia(q), f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, [q]);
+  return w;
+}
+
+export function SiloRow({ s, onClick, thumb, state, est, onDespacho, cols }) {
   const hasKg = s.kg != null && s.kg !== '';
-  const row = (
+  const row = cols ? (
+    <button type="button" className={`silo-row is-cols ${s.fin ? 'is-fin' : ''}`} onClick={onClick}>
+      <span className="c-id"><b className="mono">{s.id}</b></span>
+      <span className="c-prio">{!s.fin && <PrioTag p={s.prio} short />}<EstadoTag s={s} />{!s.fin && !prioOf(s.prio) && estadoOf(s) === 'act' && <span className="muted">—</span>}</span>
+      {est && <span className="c-txt">{estanciaNombre(siloLot(s, state.lots), state) || state.estancia.nombre}</span>}
+      <span className="c-num">{s.lote}</span>
+      <span className="c-txt">{s.grano || <span className="muted">—</span>}</span>
+      <span className="c-num">{s.hum != null ? `${fmtNum(s.hum, 1)} %` : <span className="muted">—</span>}</span>
+      <span className="c-txt muted" title={fmtDate(s.creadoEn)}>{s.creadoEn ? fmtDay(isoDay(new Date(s.creadoEn))) : '—'}</span>
+      <span className="c-txt c-reg muted">{userName(s.creadoPor, state)}</span>
+      <span className="c-foto">{thumb && s.foto && <PhotoView refPath={s.foto} className="silo-thumb" />}</span>
+      <span className="c-num muted">{hasKg ? fmtNum(+s.kg) : '—'}</span>
+      <span className="silo-row-kg">{hasKg ? <b>{fmtNum(s.kg / 1000, 1)}<em> t</em></b> : <span className="muted small">sin kg</span>}</span>
+    </button>
+  ) : (
     <button type="button" className={`silo-row ${s.fin ? 'is-fin' : ''}`} onClick={onClick}>
       <span className="silo-ic"><Icon name="silo" size={18} /></span>
       <span className="silo-row-main"><span className="silo-row-id"><b className="mono">{s.id}</b>{!s.fin && <PrioTag p={s.prio} short />}<EstadoTag s={s} /></span>
@@ -137,6 +158,7 @@ const EST_OK = { vivas: e => e !== 'fin', ext: e => e === 'ext', fin: e => e ===
 
 export function SilosScreen({ state, onOpenSilo, onDespacho, onPrint, onExportCsv, onExportKml, est = 'all', estOpts, onEst, inEst = () => true }) {
   const [q, setQ] = useState(''), [lote, setLote] = useState('all'), [grano, setGrano] = useState('all'), [hum, setHum] = useState('all'), [prio, setPrio] = useState('all'), [orden, setOrden] = useState('prio'), [estado, setEstado] = useState('vivas');
+  const wide = useWide();
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return state.silos.filter(s => inEst(siloLot(s, state.lots)) && EST_OK[estado](estadoOf(s)) && (lote === 'all' || s.lot === lote) && (grano === 'all' || s.grano === grano) && HUM[hum](s.hum) && (prio === 'all' || (prio === 'sin' ? !prioOf(s.prio) : prioOf(s.prio) === prio))
@@ -154,7 +176,7 @@ export function SilosScreen({ state, onOpenSilo, onDespacho, onPrint, onExportCs
       </div>
       <div className={`filters ${estOpts ? 'has-est' : ''}`}>
         {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" value={est} options={estOpts} onChange={v => { onEst(v); setLote('all'); }} /></Field>}
-        <Field label="Buscar" className="f-inline"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder="Buscar por ID u observación" /></div></Field>
+        <Field label="Buscar" className="f-inline"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder={wide ? 'ID u observación' : 'Buscar por ID u observación'} /></div></Field>
         <Field label="Lote" className="f-inline"><Select prefix="Lote" value={lote} options={lotOpts} onChange={setLote} /></Field>
         <Field label="Variedad" className="f-inline"><Select prefix="Variedad" value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
         <Field label="Humedad" className="f-inline"><Select prefix="Humedad" value={hum} options={HUM_OPTS} onChange={setHum} /></Field>
@@ -162,8 +184,9 @@ export function SilosScreen({ state, onOpenSilo, onDespacho, onPrint, onExportCs
         <Field label="Estado" className="f-inline"><Select prefix="Estado" value={estado} options={EST_OPTS} onChange={setEstado} /></Field>
         <Field label="Ordenar" className="f-inline"><Select prefix="Ordenar" value={orden} options={ORDEN_OPTS} onChange={setOrden} /></Field>
       </div>
-      <div className="card list-card">
-        {list.map(s => <SiloRow key={s.id} s={s} state={state} est={est === 'all' && !!estOpts} thumb onClick={() => onOpenSilo(s.id)} onDespacho={onDespacho} />)}
+      <div className={`card list-card ${wide ? 'is-table' : ''} ${wide && est === 'all' && estOpts ? 'has-est' : ''}`}>
+        {wide && list.length > 0 && <div className="silo-thead" aria-hidden="true"><span>ID</span><span>Prioridad</span>{est === 'all' && estOpts && <span>Sección</span>}<span className="c-num">Lote</span><span>Variedad</span><span className="c-num">Humedad</span><span>Embolsado</span><span className="c-reg">Registró</span><span className="c-foto">Foto</span><span className="c-num">Kilos</span><span className="c-r">Toneladas</span><span className="c-r">Despacho</span></div>}
+        {list.map(s => <SiloRow key={s.id} s={s} state={state} est={est === 'all' && !!estOpts} thumb cols={wide} onClick={() => onOpenSilo(s.id)} onDespacho={onDespacho} />)}
         {!list.length && <div className="empty"><Icon name="search" size={28} /><p>No hay silobolsas que coincidan.</p></div>}
       </div>
     </div>

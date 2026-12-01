@@ -2042,3 +2042,50 @@ h2 { font-weight: 500; letter-spacing: -0.025em; }
   .f-inline .input-ic .input { height: 46px; }
 }
 @media (max-width: 1023px) { .nav-add { width: 68px; height: 50px; margin: 0 6px; border: 0; } }
+
+/* ---------- Silos en columnas (computadora): una línea por bolsa ---------- */
+.list-card.is-table { --cols: 100px 140px 40px minmax(64px, 1fr) 66px 72px minmax(84px, 1.2fr) 32px 76px 72px; --act: 124px; --gap: 12px; padding: 0 16px; }
+.list-card.is-table.has-est { --cols: 100px 140px minmax(72px, 1fr) 40px minmax(60px, .9fr) 66px 72px minmax(80px, 1.1fr) 32px 76px 72px; --gap: 10px; }
+.screen > .list-card.is-table { flex: 0 1 auto; }
+.silo-thead { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: var(--cols) var(--act); column-gap: var(--gap); align-items: center; height: 40px; padding: 0 2px; border-bottom: 1px solid var(--line-2); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.silo-thead > span:last-child { padding-right: 4px; }
+.is-table .silo-line { display: grid; grid-template-columns: minmax(0, 1fr) var(--act); column-gap: var(--gap); align-items: center; }
+.is-table .silo-row.is-cols { display: grid; grid-template-columns: var(--cols); column-gap: var(--gap); align-items: center; min-height: 52px; padding: 6px 2px; font-size: 13.5px; }
+.silo-row.is-cols > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.silo-row.is-cols .c-id b { font-size: 13.5px; font-weight: 700; }
+.silo-row.is-cols .c-prio { display: flex; align-items: center; gap: 6px; overflow: visible; }
+.silo-row.is-cols .c-num, .silo-thead .c-num { text-align: right; font-feature-settings: 'tnum'; }
+.silo-thead .c-r { text-align: right; }
+.silo-row.is-cols .c-foto { display: flex; }
+.silo-row.is-cols .silo-thumb { width: 30px; height: 30px; }
+.silo-row.is-cols .c-prio .est-tag { padding: 1px 7px; font-size: 11px; }
+.silo-row.is-cols .silo-row-kg { min-width: 0; flex-direction: row; align-items: baseline; justify-content: flex-end; gap: 0; }
+.silo-row.is-cols .silo-row-kg b { font-size: 15px; font-weight: 600; }
+.silo-row.is-cols .silo-row-kg .small { display: none; }
+.is-table .row-act { justify-self: end; height: 32px; }
+.is-table .silo-line:hover { background: var(--surface-2); }
+@media (max-width: 1365px) {
+  .list-card.is-table { --cols: 100px 140px 40px minmax(64px, 1fr) 66px 72px minmax(84px, 1.2fr) 76px 72px; }
+  .list-card.is-table.has-est { --cols: 100px 140px minmax(72px, 1fr) 40px minmax(60px, .9fr) 66px 72px minmax(80px, 1.1fr) 76px 72px; }
+  .is-table .c-foto { display: none !important; }
+}
+@media (max-width: 1199px) {
+  .list-card.is-table { --cols: 100px 140px 40px minmax(64px, 1fr) 66px 72px 76px 72px; }
+  .list-card.is-table.has-est { --cols: 100px 140px minmax(72px, 1fr) 40px minmax(60px, .9fr) 66px 72px 76px 72px; }
+  .is-table .c-reg { display: none !important; }
+}
+
+/* ---------- Prioridad de salida: rojo (alta), ámbar (media), verde (baja) ---------- */
+:root { --p-alta: #F87171; --p-media: #FBBF24; --p-baja: #7DC242; }
+:root[data-theme='light'] { --p-alta: #C2272D; --p-media: #B26A00; --p-baja: #3D7A1E; }
+.prio-tag, .prio-tag.is-media, .prio-tag.is-baja { padding: 1px 8px; border-radius: 6px; font: 600 11px/1.6 var(--font); letter-spacing: .01em;
+  color: var(--pc); background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 42%, transparent); }
+.prio-tag.is-alta { --pc: var(--p-alta); }
+.prio-tag.is-media { --pc: var(--p-media); }
+.prio-tag.is-baja { --pc: var(--p-baja); }
+.prio-pick .pick.is-alta { --pc: var(--p-alta); }
+.prio-pick .pick.is-media { --pc: var(--p-media); }
+.prio-pick .pick.is-baja { --pc: var(--p-baja); }
+.prio-pick .pick.is-on, .prio-pick .pick.is-media.is-on, .prio-pick .pick.is-baja.is-on { color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, transparent); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pc); }
+.prio-pick .pick.is-on::before { content: ''; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--pc); }
+.prio-pick .pick { display: inline-flex; align-items: center; justify-content: center; }

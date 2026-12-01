@@ -10,7 +10,7 @@ const sumT = arr => arr.reduce((a, s) => a + t(s.kg), 0);
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 // paleta propia: lima, tinta y sus mezclas (una sola tonalidad en toda la app)
 const TONES = ['var(--accent)', 'var(--text)', 'color-mix(in srgb, var(--accent) 50%, var(--surface))', 'color-mix(in srgb, var(--text) 45%, var(--surface))', 'color-mix(in srgb, var(--accent) 22%, var(--surface))', 'var(--muted)'];
-const PRIO_TONE = { alta: 'var(--accent)', media: 'color-mix(in srgb, var(--accent) 45%, var(--surface))', baja: 'var(--text)', sin: 'var(--line-2)' };
+const PRIO_TONE = { alta: 'var(--p-alta)', media: 'var(--p-media)', baja: 'var(--p-baja)', sin: 'var(--line-2)' };
 
 // los números suben al aparecer (una vez); respeta «reducir movimiento»
 function useCount(target, ms = 900) {

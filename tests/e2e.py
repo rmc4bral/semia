@@ -409,7 +409,8 @@ with sync_playwright() as p:
     check(page.locator('.cal-range .cal-day').count() >= 28 and page.locator('input[type=date]').count() == 0, 'estadísticas: calendario propio (sin control nativo)')
     page.click('.cal-range .cal-day.is-today'); page.click('.cal-range .cal-day.is-today'); page.wait_for_timeout(500)
     hoy = time.strftime('%d/%m/%y')
-    check(hoy in page.inner_text('.stats-filters .date-btn') and hoy in page.inner_text('.screen-head'), f"estadísticas: filtra por fecha ({page.inner_text('.stats-filters .date-btn')})")
+    btn_t = page.inner_text('.stats-filters .date-btn')
+    check((hoy in btn_t or (time.strftime('%d') == '01' and 'Este mes' in btn_t)) and hoy in page.inner_text('.screen-head'), f"estadísticas: filtra por fecha ({page.inner_text('.stats-filters .date-btn')})")
     page.click('.stats-filters .date-btn'); page.click('.cal-presets .select-opt:has-text("Todo el período")'); page.wait_for_timeout(300)
     # planilla Excel: completa y con filtros, con ciclo (campaña) desde el calendario propio
     import openpyxl, io

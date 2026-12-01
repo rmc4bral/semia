@@ -7,6 +7,7 @@ JS = r"""() => {
   const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   for (const e of document.querySelectorAll('body *')) {
     if (!vis(e) || e.closest('.leaflet-container')) continue;
+    if (e.clientWidth <= 1 && getComputedStyle(e).position === 'absolute') continue; // título solo para lectores de pantalla
     const t = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
     if (!t) continue;
     const s = getComputedStyle(e), fs = parseFloat(s.fontSize), lh = s.lineHeight === 'normal' ? fs * 1.3 : parseFloat(s.lineHeight);

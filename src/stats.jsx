@@ -174,9 +174,9 @@ export function StatsScreen({ state, me, est = 'all', estOpts, onEst, inEst = ()
     <div className="screen stats">
       <div className="screen-head"><div><h1>Estadísticas</h1><p className="muted">Embolsado de {periodo} · {stock.length} en stock · {desp.length} despachada{desp.length === 1 ? '' : 's'}</p></div><Button icon="download" onClick={() => setExcel(true)}>Descargar Excel</Button></div>
       <div className={`filters stats-filters ${estOpts ? 'has-est' : ''}`}>
-        {estOpts && <Field label="Sección"><Select value={est} options={estOpts} onChange={onEst} /></Field>}
-        <Field label="Período"><DateRange value={rango} onChange={setRango} /></Field>
-        <Field label="Variedad"><Select value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
+        {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" value={est} options={estOpts} onChange={onEst} /></Field>}
+        <Field label="Período" className="f-inline"><DateRange prefix="Período" value={rango} onChange={setRango} /></Field>
+        <Field label="Variedad" className="f-inline"><Select prefix="Variedad" value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
       </div>
 
       <div className="st-kpis" key={'k' + k}>

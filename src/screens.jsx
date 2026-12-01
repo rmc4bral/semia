@@ -153,14 +153,14 @@ export function SilosScreen({ state, onOpenSilo, onDespacho, onPrint, onExportCs
         {(onPrint || onExportKml || onExportCsv) && <div className="row gap-s">{onPrint && <Button icon="map" onClick={onPrint}>Imprimir posición</Button>}{onExportKml && <Button icon="download" onClick={onExportKml}>KML</Button>}{onExportCsv && <Button icon="download" onClick={onExportCsv}>CSV</Button>}</div>}
       </div>
       <div className={`filters ${estOpts ? 'has-est' : ''}`}>
-        {estOpts && <Field label="Sección"><Select value={est} options={estOpts} onChange={v => { onEst(v); setLote('all'); }} /></Field>}
-        <Field label="Buscar"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder="ID u observación" /></div></Field>
-        <Field label="Lote"><Select value={lote} options={lotOpts} onChange={setLote} /></Field>
-        <Field label="Variedad"><Select value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
-        <Field label="Humedad"><Select value={hum} options={HUM_OPTS} onChange={setHum} /></Field>
-        <Field label="Prioridad"><Select value={prio} options={PRIO_OPTS} onChange={setPrio} /></Field>
-        <Field label="Estado"><Select value={estado} options={EST_OPTS} onChange={setEstado} /></Field>
-        <Field label="Ordenar"><Select value={orden} options={ORDEN_OPTS} onChange={setOrden} /></Field>
+        {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" value={est} options={estOpts} onChange={v => { onEst(v); setLote('all'); }} /></Field>}
+        <Field label="Buscar" className="f-inline"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder="Buscar por ID u observación" /></div></Field>
+        <Field label="Lote" className="f-inline"><Select prefix="Lote" value={lote} options={lotOpts} onChange={setLote} /></Field>
+        <Field label="Variedad" className="f-inline"><Select prefix="Variedad" value={grano} options={[{ value: 'all', label: 'Todas' }, ...variedadesFiltro(state).map(g => ({ value: g, label: g }))]} onChange={setGrano} /></Field>
+        <Field label="Humedad" className="f-inline"><Select prefix="Humedad" value={hum} options={HUM_OPTS} onChange={setHum} /></Field>
+        <Field label="Prioridad" className="f-inline"><Select prefix="Prioridad" value={prio} options={PRIO_OPTS} onChange={setPrio} /></Field>
+        <Field label="Estado" className="f-inline"><Select prefix="Estado" value={estado} options={EST_OPTS} onChange={setEstado} /></Field>
+        <Field label="Ordenar" className="f-inline"><Select prefix="Ordenar" value={orden} options={ORDEN_OPTS} onChange={setOrden} /></Field>
       </div>
       <div className="card list-card">
         {list.map(s => <SiloRow key={s.id} s={s} state={state} est={est === 'all' && !!estOpts} thumb onClick={() => onOpenSilo(s.id)} onDespacho={onDespacho} />)}
@@ -185,8 +185,8 @@ export function LotsScreen({ state, onEditLot, onShowLot, onOpenSilo, est = 'all
       <div className="screen-head"><div><h1>Lotes</h1><p className="muted">{shown.length}{shown.length !== state.lots.length ? ` de ${state.lots.length}` : ''} lotes · {fmtNum(shown.reduce((a, l) => a + l.ha, 0))} ha</p></div></div>
       {state.lots.length > 0 && (
         <div className={`filters lots-filters ${estOpts ? 'has-est' : ''}`}>
-          {estOpts && <Field label="Sección"><Select value={est} options={estOpts} onChange={onEst} /></Field>}
-          <Field label="Buscar lote"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder="Número o nombre" /></div></Field>
+          {estOpts && <Field label="Sección" className="f-inline"><Select prefix="Sección" value={est} options={estOpts} onChange={onEst} /></Field>}
+          <Field label="Buscar lote" className="f-inline"><div className="input-ic"><Icon name="search" size={16} /><TextInput value={q} onChange={setQ} placeholder="Buscar por número o nombre" /></div></Field>
         </div>
       )}
       {!state.lots.length && <div className="empty"><Icon name="lots" size={28} /><p>No hay lotes cargados. Cargá el KML en la pestaña Mapas.</p></div>}

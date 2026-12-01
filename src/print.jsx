@@ -7,9 +7,11 @@ import { prioLabel, estadoOf, ESTADOS, userName } from './modals.jsx';
 
 /* ---------- Impresión: posición de silobolsas por lote (mapa vectorial + totales + tabla) ---------- */
 const T = kg => (+kg || 0) / 1000;
-const W = 1000, PAD = 34; // ancho del lienzo del mapa (unidades del SVG); el alto depende de la orientación de la hoja
-// tamaño de etiqueta: en la hoja vertical el mapa se imprime más chico, así que la letra crece
-const fontFor = H => (H > 600 ? 15 : 11);
+const shortName = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] || ''; };
+// La hoja es siempre A4 vertical: el mapa va compacto (proporción 1000 × 560, unos 190 × 106 mm) y deja lugar a las tablas.
+// Letra de las etiquetas: 16 unidades ≈ 3 mm ≈ 8,5 pt, la misma que las tablas.
+const W = 1000, PAD = 26, H = 560;
+const fontFor = () => 16;
 
 // encaja coordenadas del mapa en el lienzo, manteniendo proporción
 function fitter(points, H) {
@@ -42,7 +44,7 @@ function placeLabels(items, blocked, H) {
   return out;
 }
 
-function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
+function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
   const data = useMemo(() => {
     const pts = zoom ? [] : lots.flatMap(l => l.poly || []);
     silos.forEach(s => { if (s.map) pts.push(s.map); if (s.map2) pts.push(s.map2); });
@@ -63,7 +65,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
       let nx = -uy, ny = ux;
       const lot = lotsSvg.find(x => x.l === siloLot(g.s, state.lots));
       if (lot && (nx * (lot.c[0] - m[0]) + ny * (lot.c[1] - m[1])) > 0) { nx = -nx; ny = -ny; } // hacia el borde, lejos del centro del lote
-      return { ...g, i, m, ux, uy, nx, ny, l1: g.s.id, l2: g.s.grano || 'Sin variedad' };
+      return { ...g, i, m, ux, uy, nx, ny, l1: ordered ? `${i + 1}. ${g.s.id}` : g.s.id, l2: g.s.grano || 'Sin variedad' };
     });
     const blocked = sel.map(g => { const xs = [g.a[0], (g.b || g.a)[0]], ys = [g.a[1], (g.b || g.a)[1]]; return { x: Math.min(...xs) - 3, y: Math.min(...ys) - 3, w: Math.abs(xs[1] - xs[0]) + 6, h: Math.abs(ys[1] - ys[0]) + 6 }; });
     const labels = placeLabels(items, blocked, H);
@@ -72,10 +74,12 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
     if (mpu) { const mPx = mpu / k; const target = 160 * mPx; const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(v => v >= target * .6) || 5000; scale = { m: nice, px: nice / mPx }; }
     let north = -90;
     if (geo && lots[0]?.poly?.length) { const c = centroid(lots[0].poly), ll = geo.toLatLng(c), n = geo.toMap(ll[0] + 0.001, ll[1]); north = Math.atan2(n[1] - c[1], n[0] - c[0]) * 180 / Math.PI; }
-    return { lotsSvg, others, labels, scale, north };
-  }, [state, geo, lots, silos, ctx, H, zoom]);
+    // recorrido de salida: une las bolsas en el orden elegido
+    const route = ordered && items.length > 1 ? items.map((g, i) => `${i ? 'L' : 'M'}${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)}`).join('') : null;
+    return { lotsSvg, others, labels, scale, north, route, items };
+  }, [state, geo, lots, silos, ctx, H, zoom, ordered]);
   if (!data) return <div className="pr-empty muted">Los lotes elegidos no tienen forma cargada para dibujar el mapa.</div>;
-  const { lotsSvg, others, labels, scale, north } = data;
+  const { lotsSvg, others, labels, scale, north, route, items } = data;
   const FONT = fontFor(H);
   const bw = 5.5;
   return (
@@ -85,6 +89,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
       <g clipPath={`url(#prc-${H})`}>
       {lotsSvg.map(x => <path key={x.l.id || x.l.num} d={x.d} className="pr-lot" />)}
       {lotsSvg.map(x => <text key={'t' + (x.l.id || x.l.num)} x={x.c[0]} y={x.c[1]} className="pr-lot-t" textAnchor="middle" dominantBaseline="middle">{isSiloLot(x.l) ? `Lote ${x.l.num}` : x.l.num}{x.l.nombre ? ` · ${x.l.nombre}` : ''}</text>)}
+      {route && <path d={route} className="pr-route" />}
       {others.map(g => g.b ? <line key={'o' + g.s.id} x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} className="pr-bag-o" strokeWidth={bw - 1} /> : <circle key={'o' + g.s.id} cx={g.a[0]} cy={g.a[1]} r={bw / 2} className="pr-bag-o" />)}
       {labels.map(g => (
         <g key={g.s.id}>
@@ -96,6 +101,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
           <text x={g.box.x + 4} y={g.box.y + FONT * 2 + 4} className="pr-var" fontSize={FONT * .95}>{g.l2}</text>
         </g>
       ))}
+      {ordered && items.map((g, i) => <g key={'n' + g.s.id} className="pr-ord" transform={`translate(${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)})`}><circle r={FONT * .72} /><text textAnchor="middle" dominantBaseline="central" fontSize={FONT * .82}>{i + 1}</text></g>)}
       </g>
       <g transform={`translate(${W - 40} 40)`} className="pr-north">
         <g transform={`rotate(${north + 90})`}><path d="M0 -16 L6 6 L0 2 L-6 6Z" /></g>
@@ -114,11 +120,22 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom }) {
 export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
   const lotsAll = useMemo(() => state.lots.filter(l => isSiloLot(l) && inEst(l) && state.silos.some(s => siloLot(s, state.lots) === l)).sort(sortLots), [state.lots, state.silos, inEst]);
   const [lotSel, setLotSel] = useState(() => new Set(lotsAll.slice(0, 1).map(l => l.id)));
-  const [finOk, setFinOk] = useState(false), [ctxOn, setCtxOn] = useState(true), [hoja, setHoja] = useState('h'), [zoom, setZoom] = useState(false);
-  const H = hoja === 'h' ? 520 : 800; // A4 horizontal: el mapa ocupa la primera hoja; vertical: deja lugar a los totales
+  const [finOk, setFinOk] = useState(false), [ctxOn, setCtxOn] = useState(true), [zoom, setZoom] = useState(true);
   const enLotes = useMemo(() => state.silos.filter(s => lotSel.has(siloLot(s, state.lots)?.id) && (finOk || !s.fin)).sort((a, b) => a.id.localeCompare(b.id)), [state.silos, state.lots, lotSel, finOk]);
   const [off, setOff] = useState(() => new Set()); // bolsas desmarcadas (por defecto, todas marcadas)
-  const silos = enLotes.filter(s => !off.has(s.id));
+  // orden de salida: secuencia que arma el usuario (cruza lotes) para la extractora
+  const [modo, setModo] = useState('num'), [orden, setOrden] = useState([]);
+  const ordered = modo === 'salida';
+  const marcadas = enLotes.filter(s => !off.has(s.id));
+  const pos = id => { const i = orden.indexOf(id); return i < 0 ? 1e9 : i; };
+  const silos = ordered ? [...marcadas].sort((a, b) => pos(a.id) - pos(b.id) || a.id.localeCompare(b.id)) : marcadas;
+  const lista = ordered ? [...silos, ...enLotes.filter(s => off.has(s.id))] : enLotes;
+  const mover = (id, d) => { const ids = silos.map(x => x.id), i = ids.indexOf(id), j = d === 'first' ? 0 : d === 'last' ? ids.length - 1 : i + d; if (i < 0 || j < 0 || j >= ids.length || i === j) return; ids.splice(j, 0, ids.splice(i, 1)[0]); setOrden(ids); };
+  const PR = { alta: 0, media: 1, baja: 2 };
+  const ordenarPor = k => setOrden([...marcadas].sort(k === 'prio'
+    ? (a, b) => (PR[a.prio] ?? 3) - (PR[b.prio] ?? 3) || (a.hum ?? 99) - (b.hum ?? 99) || a.id.localeCompare(b.id)
+    : k === 'lote' ? (a, b) => String(a.lote).localeCompare(String(b.lote), 'es', { numeric: true }) || a.id.localeCompare(b.id)
+    : k === 'fecha' ? (a, b) => String(a.creadoEn).localeCompare(String(b.creadoEn)) : (a, b) => a.id.localeCompare(b.id)).map(x => x.id));
   const lots = lotsAll.filter(l => lotSel.has(l.id));
   const ctx = ctxOn ? state.silos.filter(s => lotSel.has(siloLot(s, state.lots)?.id) && !s.fin && !silos.includes(s)) : [];
   const toggleLot = id => setLotSel(v => { const n = new Set(v); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -137,11 +154,11 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
         <article className="print-sheet" aria-label="Vista de impresión">
           <header className="pr-head">
             <div className="pr-brand"><Logo size={26} /><div><b>Acopia</b><span>{state.estancia?.nombre}</span></div></div>
-            <div className="pr-title"><h2>Posición de silobolsas</h2><p>{lots.map(l => lotName(l.num)).join(', ') || 'Sin lotes'}{secciones ? ` · ${secciones}` : ''}</p></div>
+            <div className="pr-title"><h2>{ordered ? 'Orden de salida de silobolsas' : 'Posición de silobolsas'}</h2><p>{lots.map(l => lotName(l.num)).join(', ') || 'Sin lotes'}{secciones ? ` · ${secciones}` : ''}</p></div>
             <div className="pr-meta"><span>{fmtDay(isoDay(new Date()))}</span><span>{userName(me.user, state)}</span></div>
           </header>
-          {silos.length ? <PrintMap state={state} geo={geo} lots={lots} silos={silos} ctx={ctx} H={H} zoom={zoom} /> : <div className="pr-empty muted">Marcá al menos una silobolsa para armar el mapa.</div>}
-          <div className="pr-legend"><span><i className="lg-bag" />Silobolsa seleccionada (A cabecera · B cola)</span>{ctxOn && ctx.length > 0 && <span><i className="lg-o" />Otras bolsas del lote</span>}<span><i className="lg-lot" />Límite del lote</span></div>
+          {silos.length ? <PrintMap state={state} geo={geo} lots={lots} silos={silos} ctx={ctx} H={H} zoom={zoom} ordered={ordered} /> : <div className="pr-empty muted">Marcá al menos una silobolsa para armar el mapa.</div>}
+          <div className="pr-legend"><span><i className="lg-bag" />Silobolsa seleccionada (A cabecera · B cola)</span>{ctxOn && ctx.length > 0 && <span><i className="lg-o" />Otras bolsas del lote</span>}<span><i className="lg-lot" />Límite del lote</span>{ordered && <span><i className="lg-ord">1</i>Orden de salida y recorrido</span>}</div>
 
           <h3 className="pr-h3">Totales por lote</h3>
           <table className="pr-table pr-tot">
@@ -155,13 +172,13 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
             </tbody>
           </table>
 
-          <h3 className="pr-h3">Detalle de silobolsas</h3>
-          <table className="pr-table pr-det">
-            <thead><tr><th>ID</th><th className="num">Lote</th><th>Variedad</th><th className="num">Kg</th><th className="num">t</th><th className="num">Hum.</th><th>Prioridad</th><th>Estado</th><th>Embolsado</th><th>Registró</th><th>Observaciones</th></tr></thead>
+          <h3 className="pr-h3">{ordered ? 'Orden de despacho' : 'Detalle de silobolsas'}</h3>
+          <table className={`pr-table pr-det ${ordered ? 'is-ord' : ''}`}>
+            <thead><tr>{ordered && <th className="num">Orden</th>}<th>ID</th><th className="num">Lote</th><th>Variedad</th><th className="num">Kg</th><th className="num">t</th><th className="num">Hum.</th><th>Prioridad</th><th>Estado</th><th>Embolsado</th><th>Registró</th><th>Observaciones</th>{ordered && <th className="pr-done">Listo</th>}</tr></thead>
             <tbody>
-              {silos.map(s => (
-                <tr key={s.id}><td><b className="mono">{s.id}</b></td><td className="num">{s.lote}</td><td>{s.grano || '—'}</td><td className="num">{s.kg ? fmtNum(+s.kg) : '—'}</td><td className="num">{s.kg ? fmtNum(T(s.kg), 1) : '—'}</td>
-                  <td className="num">{s.hum != null ? `${fmtNum(s.hum, 1)} %` : '—'}</td><td>{prioLabel(s.prio) || '—'}</td><td>{ESTADOS[estadoOf(s)]}{s.fin ? ` ${fmtDay(s.fin)}` : ''}</td><td>{fmtDay(dayOf(s.creadoEn)) || '—'}</td><td>{s.creadoPor ? userName(s.creadoPor, state) : '—'}</td><td>{s.obs || ''}</td></tr>))}
+              {silos.map((s, i) => (
+                <tr key={s.id}>{ordered && <td className="num pr-n"><b>{i + 1}º</b></td>}<td><b className="mono">{s.id}</b></td><td className="num">{s.lote}</td><td>{s.grano || '—'}</td><td className="num">{s.kg ? fmtNum(+s.kg) : '—'}</td><td className="num">{s.kg ? fmtNum(T(s.kg), 1) : '—'}</td>
+                  <td className="num">{s.hum != null ? `${fmtNum(s.hum, 1)} %` : '—'}</td><td>{prioLabel(s.prio) || '—'}</td><td>{ESTADOS[estadoOf(s)]}{s.fin ? ` ${fmtDay(s.fin)}` : ''}</td><td>{fmtDay(dayOf(s.creadoEn)) || '—'}</td><td>{s.creadoPor ? shortName(userName(s.creadoPor, state)) : '—'}</td><td>{s.obs || ''}</td>{ordered && <td className="pr-done"><i /></td>}</tr>))}
             </tbody>
           </table>
         </article>
@@ -185,24 +202,37 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
             <button type="button" className="cal-link" onClick={() => setLotSel(new Set(lotsAll.map(l => l.id)))}>Todos los lotes</button>
             <button type="button" className="cal-link" onClick={() => setLotSel(new Set())}>Ninguno</button>
           </div>
+          <Field label="Orden de las bolsas" hint={ordered ? 'Subí o bajá cada bolsa: la hoja sale numerada para la extractora' : null}>
+            <div className="chips-pick" role="radiogroup" aria-label="Orden de las bolsas">
+              <button type="button" role="radio" aria-checked={!ordered} className={`pick ${!ordered ? 'is-on' : ''}`} onClick={() => setModo('num')}>Por número</button>
+              <button type="button" role="radio" aria-checked={ordered} className={`pick ${ordered ? 'is-on' : ''}`} onClick={() => { if (!orden.length) ordenarPor('prio'); setModo('salida'); }}>Orden de salida</button>
+            </div>
+          </Field>
+          {ordered && <div className="pr-quick"><span className="muted small">Ordenar por:</span>
+            <button type="button" className="cal-link" onClick={() => ordenarPor('prio')}>Prioridad</button>
+            <button type="button" className="cal-link" onClick={() => ordenarPor('lote')}>Lote</button>
+            <button type="button" className="cal-link" onClick={() => ordenarPor('fecha')}>Más antiguas</button>
+            <button type="button" className="cal-link" onClick={() => ordenarPor('id')}>Número</button></div>}
           <div className="pr-list-head">
             <span className="field-label">Silobolsas · {silos.length} de {enLotes.length}</span>
             <button type="button" className="cal-link" disabled={!enLotes.length} onClick={() => setOff(allOn ? new Set(enLotes.map(s => s.id)) : new Set())}>{allOn ? 'Quitar todas' : 'Marcar todas'}</button>
           </div>
           <div className="pr-list" role="group" aria-label="Silobolsas a imprimir">
             {!enLotes.length && <p className="muted small">Elegí al menos un lote con silobolsas.</p>}
-            {enLotes.map(s => { const on = !off.has(s.id); return (
-              <button type="button" key={s.id} role="checkbox" aria-checked={on} className={`check pr-item ${on ? 'is-on' : ''}`} onClick={() => toggle(s.id)}>
-                <span className="check-box">{on && <Icon name="check" size={14} />}</span>
-                <span className="pr-item-t"><b className="mono">{s.id}</b><small className="muted">{lotName(s.lote)} · {s.grano || 'Sin variedad'}{s.kg ? ` · ${fmtNum(T(s.kg), 1)} t` : ''}{s.fin ? ' · finalizada' : ''}</small></span>
-              </button>); })}
+            {lista.map(s => { const on = !off.has(s.id), n = on ? silos.indexOf(s) : -1; return (
+              <div className={`pr-row ${ordered && on ? 'is-ord' : ''}`} key={s.id}>
+                {ordered && on && <span className="pr-n-badge" aria-hidden="true">{n + 1}</span>}
+                <button type="button" role="checkbox" aria-checked={on} className={`check pr-item ${on ? 'is-on' : ''}`} onClick={() => toggle(s.id)}>
+                  <span className="check-box">{on && <Icon name="check" size={14} />}</span>
+                  <span className="pr-item-t"><b className="mono">{s.id}</b><small className="muted">{lotName(s.lote)} · {s.grano || 'Sin variedad'}{s.kg ? ` · ${fmtNum(T(s.kg), 1)} t` : ''}{s.fin ? ' · finalizada' : ''}</small></span>
+                </button>
+                {ordered && on && <span className="pr-move">
+                  <button type="button" className="pr-mv" aria-label={`Subir ${s.id}`} title="Subir" disabled={n === 0} onClick={() => mover(s.id, -1)}><Icon name="chev" size={15} /></button>
+                  <button type="button" className="pr-mv is-down" aria-label={`Bajar ${s.id}`} title="Bajar" disabled={n === silos.length - 1} onClick={() => mover(s.id, 1)}><Icon name="chev" size={15} /></button>
+                  <button type="button" className="pr-mv" aria-label={`Primera en salir: ${s.id}`} title="Primera en salir" disabled={n === 0} onClick={() => mover(s.id, 'first')}><Icon name="flag" size={14} /></button>
+                </span>}
+              </div>); })}
           </div>
-          <Field label="Hoja A4">
-            <div className="chips-pick" role="radiogroup" aria-label="Orientación de la hoja">
-              <button type="button" role="radio" aria-checked={hoja === 'h'} className={`pick ${hoja === 'h' ? 'is-on' : ''}`} onClick={() => setHoja('h')}>Horizontal</button>
-              <button type="button" role="radio" aria-checked={hoja === 'v'} className={`pick ${hoja === 'v' ? 'is-on' : ''}`} onClick={() => setHoja('v')}>Vertical</button>
-            </div>
-          </Field>
           <Field label="Encuadre del mapa">
             <div className="chips-pick" role="radiogroup" aria-label="Encuadre del mapa">
               <button type="button" role="radio" aria-checked={!zoom} className={`pick ${!zoom ? 'is-on' : ''}`} onClick={() => setZoom(false)}>Lotes completos</button>
@@ -216,9 +246,9 @@ export function PrintScreen({ state, me, geo, inEst = () => true, onBack }) {
         {sheet}
       </div>
       {createPortal(
-        <div className={`print-root is-${hoja}`}>
+        <div className="print-root is-v">
           {/* margen 0 en la página: el navegador no agrega la dirección web, la fecha ni el número de página */}
-          <style>{`@page { size: A4 ${hoja === 'h' ? 'landscape' : 'portrait'}; margin: 0; }`}</style>
+          <style>{'@page { size: A4 portrait; margin: 0; }'}</style>
           <table className="pr-page"><thead><tr><td className="pr-gap" /></tr></thead><tfoot><tr><td className="pr-gap" /></tr></tfoot><tbody><tr><td>{sheet}</td></tr></tbody></table>
         </div>, document.body)}
     </div>

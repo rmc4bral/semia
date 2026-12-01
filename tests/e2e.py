@@ -499,11 +499,26 @@ with sync_playwright() as p:
     page.emulate_media(media='print')
     check(page.locator('.print-root .pr-map').is_visible() and not page.locator('.nav').first.is_visible(), 'imprimir: en papel solo sale la hoja (sin menús)')
     pdf = page.pdf(prefer_css_page_size=True, print_background=True)
-    check(b'/MediaBox [0 0 841.' in pdf or b'/MediaBox [0 0 842' in pdf, 'imprimir: hoja A4 horizontal')
-    page.emulate_media(media='screen'); page.click('.pick:has-text("Vertical")'); page.emulate_media(media='print')
-    pdf = page.pdf(prefer_css_page_size=True, print_background=True)
-    check(b'/MediaBox [0 0 594.' in pdf or b'/MediaBox [0 0 595' in pdf, 'imprimir: hoja A4 vertical')
+    check((b'/MediaBox [0 0 594.' in pdf or b'/MediaBox [0 0 595' in pdf) and page.locator('.pick:has-text("Horizontal")').count() == 0, 'imprimir: siempre A4 vertical')
+    mh = page.evaluate("() => { const r = document.querySelector('.print-root .pr-map').getBoundingClientRect(); return r.height / r.width; }")
+    check(mh < 0.6, f'imprimir: mapa compacto ({mh:.2f} del ancho)')
     page.emulate_media(media='screen')
+    # Orden de salida: secuencia numerada para la extractora (cruza lotes), con recorrido en el mapa y casilla «Listo»
+    page.click('.pr-pick .pick:has-text("Orden de salida")'); page.wait_for_selector('.pr-n-badge')
+    ord0 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
+    check('Orden de salida de silobolsas' in page.inner_text('.print-screen .pr-title') and page.locator('.print-screen .pr-det th:has-text("Orden")').count() == 1
+          and page.locator('.print-screen .pr-det th:has-text("Listo")').count() == 1 and page.locator('.print-screen .pr-ord').count() == len(ord0), f'orden de salida: hoja numerada ({len(ord0)} bolsas)')
+    if len(ord0) > 1:
+        last = ord0[-1]
+        page.click(f'.pr-mv[aria-label="Primera en salir: {last}"]'); page.wait_for_timeout(200)
+        ord1 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
+        check(ord1[0] == last and '1º' in page.inner_text('.print-screen .pr-det tbody tr:first-child') and page.locator('.print-screen .pr-route').count() == 1, f'orden de salida: mover al primer lugar ({ord1[:3]})')
+        page.click(f'.pr-mv[aria-label="Bajar {last}"]'); page.wait_for_timeout(200)
+        ord2 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
+        check(ord2[1] == last, f'orden de salida: bajar una posición ({ord2[:3]})')
+        lab = page.eval_on_selector_all('.print-screen .pr-map .pr-id', 'es => es.map(e => e.textContent)')
+        check(f'2. {last}' in lab, f'orden de salida: número en la etiqueta del mapa ({lab[:3]})')
+    page.click('.pr-pick .pick:has-text("Por número")')
     page.click('.nav button:has-text("Inicio")'); page.wait_for_selector('.satmap'); page.wait_for_timeout(300)
     # agregar un segundo KML sin perder lo cargado
     KML2 = TMP / 'campo2.kml'

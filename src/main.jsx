@@ -542,7 +542,11 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
       const nr = n.getBoundingClientRect(), br = b.getBoundingClientRect();
       setNavInd({ '--ix': `${br.left - nr.left + br.width / 2}px`, '--iy': `${br.top - nr.top + n.scrollTop}px`, '--ih': `${br.height}px`, opacity: 1 });
     };
-    place(); window.addEventListener('resize', place); return () => window.removeEventListener('resize', place);
+    // se vuelve a medir cuando cambia el tamaño del menú o terminan de cargar las letras (si no, el fondo queda corrido)
+    place(); window.addEventListener('resize', place);
+    const ro = typeof ResizeObserver !== 'undefined' && navRef.current ? new ResizeObserver(place) : null; ro?.observe(navRef.current);
+    document.fonts?.ready?.then(place); const t = setTimeout(place, 400);
+    return () => { window.removeEventListener('resize', place); ro?.disconnect(); clearTimeout(t); };
   }, [tab]);
   const tabs = isAdmin ? [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },

@@ -138,7 +138,7 @@ const HUM_R = [['seco', 'Hasta 14 %', h => h != null && h <= 14], ['medio', '14 
 const HUM_OPTS = [{ value: 'all', label: 'Todas' }, ...HUM_R.map(([v, l]) => ({ value: v, label: l }))];
 const EST_OPTS = [{ value: 'act', label: 'Activas' }, { value: 'desp', label: 'Despachadas' }, { value: 'all', label: 'Todas' }];
 const EST_OK = { act: e => e === 'act', desp: e => e !== 'act', all: () => true };
-const INK = '#16301F', MUT = '#5B6B5F', LIN = '#E3E8E1', BAR = '#4C8C1E';
+const INK = '#16301F', MUT = '#5B6B5F', LIN = '#E3E8E1', BAR = '#2F5D3A', BAR_SIN = '#B8C2BA'; // gráficos en un solo tono verde (formal)
 // humedad promedio ponderada por kilos (si no hay kilos, promedio simple)
 export function humProm(silos) {
   const c = silos.filter(s => s.hum != null && s.hum !== ''); if (!c.length) return null;
@@ -176,45 +176,47 @@ function InformeDash({ rows, state, porSec, secNombre }) {
         </g>
       ))}
       <line x1="0" y1="118" x2="1000" y2="118" stroke={LIN} strokeWidth="1.5" />
-      {/* torta: toneladas por variedad */}
+      {/* tres columnas iguales (300 de ancho, 50 de separación): título arriba y contenido en la misma franja */}
+      {/* torta: toneladas por variedad (anillo fino con los colores de cada variedad) */}
       <g transform={`translate(0 ${Y})`}>
         <text x="0" y="22" fontSize="16" fontWeight="600" fill={INK}>Toneladas por variedad</text>
-        <g transform="translate(78 150)">
-          {kg > 0 ? vars.map(([v, k]) => { const d = (k / kg) * Math.PI * 2, p = <path key={v} d={arc(0, 0, 62, a0, a0 + Math.max(d - 0.0001, 0.0001))} fill="none" stroke={varColor(v, state)} strokeWidth="26" />; a0 += d; return p; }) : <circle r="62" fill="none" stroke={LIN} strokeWidth="26" />}
-          {vars.length === 1 && kg > 0 && <circle r="62" fill="none" stroke={varColor(vars[0][0], state)} strokeWidth="26" />}
-          <text y="-2" textAnchor="middle" fontSize="21" fontWeight="600" fill={INK}>{fmtNum(T(kg), 1)}</text>
-          <text y="18" textAnchor="middle" fontSize="13" fill={MUT}>toneladas</text>
+        <g transform="translate(74 150)">
+          <circle r="60" fill="none" stroke={LIN} strokeWidth="12" />
+          {kg > 0 && vars.length === 1 && <circle r="60" fill="none" stroke={varColor(vars[0][0], state)} strokeWidth="12" />}
+          {kg > 0 && vars.length > 1 && vars.map(([v, k]) => { const d = (k / kg) * Math.PI * 2, gap = 0.035, p = <path key={v} d={arc(0, 0, 60, a0 + gap / 2, a0 + Math.max(d - gap / 2, gap / 2 + 0.0001))} fill="none" stroke={varColor(v, state)} strokeWidth="12" />; a0 += d; return p; })}
+          <text y="0" textAnchor="middle" fontSize="20" fontWeight="600" fill={INK}>{fmtNum(T(kg), 1)}</text>
+          <text y="19" textAnchor="middle" fontSize="12.5" fill={MUT}>toneladas</text>
         </g>
-        {vars.slice(0, 7).map(([v, k], i) => (
-          <g key={v} transform={`translate(168 ${68 + i * 26})`}>
-            <rect y="-10" width="11" height="11" rx="2" fill={varColor(v, state)} />
-            <text x="18" y="0" fontSize="14" fill={INK}>{v.length > 14 ? v.slice(0, 13) + '…' : v}</text>
-            <text x="150" y="0" textAnchor="end" fontSize="14" fontWeight="600" fill={INK}>{kg ? Math.round((k / kg) * 100) : 0} %</text>
+        {vars.slice(0, 6).map(([v, k], i) => (
+          <g key={v} transform={`translate(160 ${155 - ((Math.min(vars.length, 6) - 1) * 27) / 2 + i * 27})`}>
+            <circle cx="5" cy="-5" r="5" fill={varColor(v, state)} />
+            <text x="17" y="0" fontSize="14" fill={INK}>{v.length > 12 ? v.slice(0, 11) + '…' : v}</text>
+            <text x="140" y="0" textAnchor="end" fontSize="14" fontWeight="600" fill={INK}>{kg ? Math.round((k / kg) * 100) : 0} %</text>
           </g>
         ))}
       </g>
       {/* barras: toneladas por sección o por lote */}
-      <g transform={`translate(370 ${Y})`}>
+      <g transform={`translate(350 ${Y})`}>
         <text x="0" y="22" fontSize="16" fontWeight="600" fill={INK}>{porSec ? 'Toneladas por sección' : 'Lotes con más toneladas'}</text>
         {bars.map(([l, k], i) => (
-          <g key={l} transform={`translate(0 ${66 + i * 34})`}>
-            <text x="0" y="0" fontSize="14" fill={INK}>{l.length > 15 ? l.slice(0, 14) + '…' : l}</text>
-            <rect x="120" y="-12" width="190" height="12" rx="3" fill={LIN} />
-            <rect x="120" y="-12" width={Math.max(2, (k / bMax) * 190)} height="12" rx="3" fill={BAR} />
-            <text x="320" y="0" fontSize="14" fontWeight="600" fill={INK}>{fmtNum(T(k), 0)} t</text>
+          <g key={l} transform={`translate(0 ${86 + i * 32})`}>
+            <text x="0" y="0" fontSize="14" fill={INK}>{l.length > 14 ? l.slice(0, 13) + '…' : l}</text>
+            <rect x="118" y="-11" width="124" height="10" rx="2" fill={LIN} />
+            <rect x="118" y="-11" width={Math.max(2, (k / bMax) * 124)} height="10" rx="2" fill={BAR} />
+            <text x="300" y="0" textAnchor="end" fontSize="14" fontWeight="600" fill={INK}>{fmtNum(T(k), 0)} t</text>
           </g>
         ))}
       </g>
       {/* columnas: bolsas por rango de humedad */}
-      <g transform={`translate(760 ${Y})`}>
+      <g transform={`translate(700 ${Y})`}>
         <text x="0" y="22" fontSize="16" fontWeight="600" fill={INK}>Humedad al embolsar</text>
-        {hum.map(([l, n], i) => { const h = (n / hMax) * 150, x = i * 60; return (
+        {hum.map(([l, n], i) => { const h = (n / hMax) * 130, cx = 37 + i * 75; return (
           <g key={l}>
-            <rect x={x + 8} y={220 - h} width="34" height={Math.max(h, 2)} rx="3" fill={i === 2 ? '#CA8A04' : i === 3 ? '#B8C2BA' : BAR} />
-            <text x={x + 25} y={212 - h} textAnchor="middle" fontSize="14" fontWeight="600" fill={INK}>{n}</text>
-            <text x={x + 25} y="242" textAnchor="middle" fontSize="11" fill={MUT}>{['Hasta 14 %', '14 a 16 %', 'Más de 16', 'Sin dato'][i]}</text>
+            <rect x={cx - 17} y={222 - h} width="34" height={Math.max(h, 2)} rx="2" fill={i === 3 ? BAR_SIN : BAR} />
+            <text x={cx} y={214 - h} textAnchor="middle" fontSize="14" fontWeight="600" fill={INK}>{n}</text>
+            <text x={cx} y="244" textAnchor="middle" fontSize="12" fill={MUT}>{['Hasta 14 %', '14 a 16 %', 'Más de 16', 'Sin dato'][i]}</text>
           </g>); })}
-        <line x1="0" y1="220" x2="240" y2="220" stroke={LIN} strokeWidth="1.5" />
+        <line x1="0" y1="222" x2="300" y2="222" stroke={LIN} strokeWidth="1.5" />
       </g>
     </svg>
   );

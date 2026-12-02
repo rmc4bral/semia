@@ -148,7 +148,7 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       g.addLayer(L.circleMarker(at, { className: 'sat-dot-hit', radius: 12, stroke: false, fillOpacity: 0 }).on('click', pick));
       // círculo vectorial (más liviano que un marcador HTML por bolsa)
       // color de la variedad, sin borde; la seleccionada lleva un aro blanco
-      const mk = L.circleMarker(at, { className: `sat-dot ${sel ? 'is-sel' : ''}`, radius: sel ? 5.5 : 4, stroke: sel, weight: 2, color: '#fff', fillColor: vc, fillOpacity: 1 });
+      const mk = L.circleMarker(at, { className: `sat-dot ${sel ? 'is-sel' : ''}`, radius: sel ? 5.5 : 4.5, stroke: true, weight: sel ? 2.2 : 1.2, opacity: sel ? 1 : 0.9, color: '#fff', fillColor: vc, fillOpacity: 1 }); // aro blanco fino: los tonos oscuros (soja, trigo) se distinguen sobre el satélite
       if (sel) mk.on('add', () => mk.bringToFront());
       mk.on('click', pick);
       mk.bindTooltip(tip, { direction: 'top', offset: [0, -6], className: 'sat-tip', permanent: sel });

@@ -9,19 +9,42 @@ import { Icon, fmtNum } from './ui.jsx';
 const coarse = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const buzz = () => { try { navigator.vibrate?.(6); } catch { /* */ } };
 
-// Mientras hay un teclado abierto, el contenido sube para no quedar tapado
+// Mientras hay un teclado abierto, el contenido sube para no quedar tapado.
+// En el navegador del celular la barra de direcciones aparece y desaparece al desplazar la página; con el teclado
+// pegado abajo («bottom: 0») el dibujo y el toque quedaban corridos una fila (tocabas el 8 y salía el 5).
+// Por eso: la página no se desplaza mientras el teclado está abierto, el teclado se ubica desde arriba según
+// la parte visible real de la pantalla, y solo se desplaza la caja interna donde está el campo.
 function useDock(open, ref, fieldRef) {
   useEffect(() => {
     if (!open) return undefined;
-    const set = () => {
-      const h = ref.current?.offsetHeight || 0;
-      document.documentElement.style.setProperty('--kb-h', `${h}px`);
-      document.documentElement.classList.add('kb-open');
-      // el campo que se está escribiendo queda a la vista, por encima del teclado
-      requestAnimationFrame(() => fieldRef?.current?.scrollIntoView({ block: 'nearest' }));
+    const root = document.documentElement;
+    const place = () => {
+      const el = ref.current; if (!el) return;
+      const vv = window.visualViewport, h = el.offsetHeight;
+      const visTop = vv ? vv.offsetTop : 0, visH = vv ? vv.height : window.innerHeight;
+      el.style.top = `${Math.round(visTop + visH - h)}px`; el.style.bottom = 'auto';
+      root.style.setProperty('--kb-h', `${h}px`);
     };
+    const reveal = () => {
+      const f = fieldRef?.current, el = ref.current; if (!f || !el) return;
+      let box = f.parentElement; // caja desplazable más cercana (nunca la página entera)
+      while (box && box !== document.body) { const o = getComputedStyle(box).overflowY; if ((o === 'auto' || o === 'scroll') && box.scrollHeight > box.clientHeight) break; box = box.parentElement; }
+      if (!box || box === document.body) return;
+      const fr = f.getBoundingClientRect(), limite = el.getBoundingClientRect().top - 12;
+      if (fr.bottom > limite) box.scrollTop += fr.bottom - limite;
+      else if (fr.top < box.getBoundingClientRect().top) box.scrollTop -= box.getBoundingClientRect().top - fr.top + 12;
+    };
+    const set = () => { place(); requestAnimationFrame(reveal); };
+    root.classList.add('kb-open');
+    if (window.scrollY) window.scrollTo(0, 0);
     set(); const id = setTimeout(set, 80), id2 = setTimeout(set, 260);
-    return () => { clearTimeout(id); clearTimeout(id2); document.documentElement.classList.remove('kb-open'); document.documentElement.style.removeProperty('--kb-h'); };
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', place); vv?.addEventListener('scroll', place); window.addEventListener('resize', place);
+    return () => {
+      clearTimeout(id); clearTimeout(id2);
+      vv?.removeEventListener('resize', place); vv?.removeEventListener('scroll', place); window.removeEventListener('resize', place);
+      root.classList.remove('kb-open'); root.style.removeProperty('--kb-h');
+    };
   }, [open, ref, fieldRef]);
 }
 // Cerrar al tocar fuera del teclado y del campo

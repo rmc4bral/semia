@@ -30,6 +30,10 @@ with sync_playwright() as p:
     ctx.close()
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, **geo); pg = ctx.new_page(); kg, hum = abrir(pg)
     kg.tap(); pg.wait_for_selector('.kb-num')
+    pg.wait_for_timeout(350)
+    hit = pg.evaluate("() => [...document.querySelectorAll('.kb-num [data-k]')].every(k => { const r = k.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.closest('[data-k]') === k; })")
+    kb = pg.evaluate("() => { const r = document.querySelector('.kb-num').getBoundingClientRect(); return [Math.round(r.bottom), Math.round((visualViewport || window).height), scrollY]; }")
+    check(hit and abs(kb[0] - kb[1]) <= 1 and kb[2] == 0, f'táctil: cada tecla recibe el toque donde se dibuja; teclado pegado al borde visible y página quieta {kb}')
     tap = "keys => { const k = d => document.querySelector(`.kb-num [data-k=\"${d}\"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); keys.forEach(k); }"
     pg.evaluate(tap, ['del'] * 10); pg.dispatch_event('.kb-num [data-k="del"]', 'pointerup')
     pg.evaluate(tap, ['2', '1', '5', '3', '0', '0']); pg.wait_for_timeout(150)

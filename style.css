@@ -2463,7 +2463,9 @@ path.sat-dot { cursor: pointer; filter: none; }
   :root[data-theme='light'] .nav-brand b { color: #F2F6EF; }
   :root[data-theme='light'] .nav-brand span { color: rgba(242, 246, 239, .6); }
   :root[data-theme='light'] .nav-brand { --logo: #F2F6EF; }
-  :root[data-theme='light'] .nav-brand { border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 12px; padding-bottom: 18px; }
+  /* misma separación en los dos temas: al cambiar de tema el menú no se mueve */
+  .nav-brand { border-bottom: 1px solid var(--line); margin-bottom: 12px; padding-bottom: 18px; }
+  :root[data-theme='light'] .nav-brand { border-bottom-color: rgba(255, 255, 255, .08); }
 }
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .nav-ind { transition: none; } }
 .nav-start { top: 152px; }

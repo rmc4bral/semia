@@ -546,7 +546,9 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     place(); window.addEventListener('resize', place);
     const ro = typeof ResizeObserver !== 'undefined' && navRef.current ? new ResizeObserver(place) : null; ro?.observe(navRef.current);
     document.fonts?.ready?.then(place); const t = setTimeout(place, 400);
-    return () => { window.removeEventListener('resize', place); ro?.disconnect(); clearTimeout(t); };
+    // al cambiar entre tema claro y oscuro también se vuelve a ubicar
+    const mo = new MutationObserver(() => requestAnimationFrame(place)); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => { window.removeEventListener('resize', place); ro?.disconnect(); mo.disconnect(); clearTimeout(t); };
   }, [tab]);
   const tabs = isAdmin ? [
     { k: 'mapa', label: 'Inicio', icon: 'home' }, { k: 'silos', label: 'Silos', icon: 'silo' },

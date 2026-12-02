@@ -58,7 +58,10 @@ try {
   }).catch(() => {});
 } catch { /* */ }
 export const DEVICE = deviceInfo();
-function devHeaders() { const d = deviceInfo(); return { 'X-Acopia-Device': d.id, 'X-Acopia-Kind': d.kind, ...(d.model ? { 'X-Acopia-Model': d.model.replace(/[^\x20-\x7E]/g, '') } : {}) }; }
+// estado del GPS de este dispositivo (lo ve el administrador en Usuarios → Dispositivos para diagnosticar)
+let gpsEstado = '';
+export function gpsDiag(st, acc) { gpsEstado = st === 'ok' ? `ok ${Math.round(acc)}` : st; }
+function devHeaders() { const d = deviceInfo(); return { 'X-Acopia-Device': d.id, 'X-Acopia-Kind': d.kind, ...(d.model ? { 'X-Acopia-Model': d.model.replace(/[^\x20-\x7E]/g, '') } : {}), ...(gpsEstado ? { 'X-Acopia-Gps': gpsEstado.replace(/ñ/g, 'n') } : {}) }; }
 // el servidor responde 423 si el administrador deshabilitó este dispositivo
 function blocked(j) { try { window.dispatchEvent(new CustomEvent('acopia:bloqueado', { detail: j })); } catch { /* */ } }
 

@@ -15,7 +15,7 @@ def abrir(pg):
     return pg.locator('.num-input[aria-label="Kilos"]'), pg.locator('.num-input[aria-label="Humedad"]')
 with sync_playwright() as p:
     br = p.chromium.launch()
-    geo = dict(permissions=['geolocation'], geolocation={'latitude': -35.9445, 'longitude': -60.395, 'accuracy': 3})
+    geo = dict(permissions=['geolocation', 'notifications', 'camera'], geolocation={'latitude': -35.9445, 'longitude': -60.395, 'accuracy': 3})
     ctx = br.new_context(viewport={'width': 1366, 'height': 860}, **geo); pg = ctx.new_page(); kg, hum = abrir(pg)
     kg.click(); kg.press('Control+a'); kg.press('Backspace'); kg.type('185000')
     check(kg.input_value() == '185.000', f'PC: kilos con puntos de miles automáticos ({kg.input_value()})')
@@ -34,5 +34,12 @@ with sync_playwright() as p:
     pg.evaluate(tap, ['del'] * 10); pg.dispatch_event('.kb-num [data-k="del"]', 'pointerup')
     pg.evaluate(tap, ['2', '1', '5', '3', '0', '0']); pg.wait_for_timeout(150)
     check(kg.input_value() == '215.300', f'táctil: seis toques seguidos sin perder dígitos ({kg.input_value()})')
+    # teclado de texto propio (observaciones): letras rápidas, mayúscula inicial y tilde
+    ta = pg.locator('.kb-text-field textarea').first
+    pg.dispatch_event('.modal-head', 'pointerdown'); pg.wait_for_timeout(150); ta.evaluate('e => e.scrollIntoView()'); ta.dispatch_event('click'); pg.wait_for_selector('.kb-text')
+    pg.evaluate(tap.replace('.kb-num', '.kb-text'), ['del'] * 40); pg.dispatch_event('.kb-text [data-k="del"]', 'pointerup')
+    pg.evaluate(tap.replace('.kb-num', '.kb-text'), ['l', 'o', 't', 'e', 'space', 'h', 'u', 'm', '´', 'e', 'd', 'o'])
+    pg.wait_for_timeout(150)
+    check(ta.input_value() == 'Lote humédo', f'táctil: texto rápido sin perder letras, con mayúscula y tilde ({ta.input_value()!r})')
     ctx.close(); br.close()
 print(f'teclado: {ok} OK, {fail} fallas'); sys.exit(1 if fail else 0)

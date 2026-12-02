@@ -116,7 +116,7 @@ with sync_playwright() as p:
     for vp, tag in [((390, 844), 'móvil'), ((1440, 900), 'escritorio')]:
         shutil.copy(ROOT / 'public_html/data.seed.json', SRV / 'data.json')
         bucket = []
-        ctx = br.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['geolocation'], geolocation={'latitude': -35.95, 'longitude': -60.38}, has_touch=vp[0] < 500)
+        ctx = br.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['geolocation', 'notifications', 'camera'], geolocation={'latitude': -35.95, 'longitude': -60.38}, has_touch=vp[0] < 500)
         page = ctx.new_page(); watch(page, bucket)
         # landing pública en «/», con el lema y acceso a /login
         page.goto(URL + '/'); page.wait_for_selector('.hero h1')
@@ -363,7 +363,7 @@ with sync_playwright() as p:
 </Folder></Document></kml>""", encoding='utf-8')
     shutil.copy(ROOT / 'public_html/data.seed.json', SRV / 'data.json')
     bucket = []
-    ctx = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['geolocation'], geolocation={'latitude': -35.945, 'longitude': -60.385, 'accuracy': 3}, has_touch=True)
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, permissions=['geolocation', 'notifications', 'camera'], geolocation={'latitude': -35.945, 'longitude': -60.385, 'accuracy': 3}, has_touch=True)
     page = ctx.new_page(); watch(page, bucket)
     page.goto(URL + '/login'); page.wait_for_selector('.login-card')
     page.fill('input[autocomplete=username]', 'rodma'); page.fill('input[type=password]', 'rmaldonado'); page.click('button[type=submit]')
@@ -676,7 +676,7 @@ with sync_playwright() as p:
     layout_checks(sp, 'supervisor estancia')
     sp.click('.est-opt:has-text("Rincón de Baguales")'); sp.wait_for_selector('.geo-gate:not(.est-gate)')
     check('Paso 2 de 2' in sp.inner_text('.geo-gate') and sp.locator('.geo-gate button:has-text("Ahora no")').count() == 0, 'supervisor: la ubicación es obligatoria (sin «Ahora no»)')
-    sctx.grant_permissions(['geolocation']); sp.click('.geo-gate button:has-text("Permitir ubicación")'); sp.wait_for_selector('.satmap'); sp.wait_for_timeout(800)
+    sctx.grant_permissions(['geolocation']); sp.click('.geo-gate button:has-text("Permitir todo")'); sp.wait_for_selector('.satmap'); sp.wait_for_timeout(800)
     navs = [t.strip() for t in sp.locator('.nav .nav-item:visible').all_inner_texts()]
     check(navs == ['Inicio', 'Silos', 'Estadísticas', 'Lotes'] and sp.title() == 'Acopia · Inicio' and sp.locator('.avatar-btn').count() == 1, f'supervisor: menú del celular con Estadísticas y perfil en el avatar {navs}')
     check(sp.locator('.map-sel.is-sec').count() == 0 and sp.locator('path.sat-lot').count() == 3, 'supervisor: solo ve los lotes de su estancia, sin filtro')
@@ -813,7 +813,7 @@ with sync_playwright() as p:
     check('Modo local' in page.inner_text('.login-card'), 'local: detecta modo local')
     page.fill('input[autocomplete=username]', 'rodma'); page.fill('input[type=password]', 'rmaldonado'); page.click('button[type=submit]')
     page.wait_for_selector('.geo-gate')
-    check('Activá tu ubicación' in page.inner_text('.geo-gate') and page.locator('.geo-gate button:has-text("Permitir ubicación")').count() == 1, 'local: primero pide activar la ubicación')
+    check('Permisos de la app' in page.inner_text('.geo-gate') and page.locator('.geo-gate button:has-text("Permitir todo")').count() == 1, 'local: primero pide activar la ubicación')
     layout_checks(page, 'local ubicación')
     page.click('.geo-gate button:has-text("Ahora no")')
     page.wait_for_selector('.satmap'); page.wait_for_timeout(300)

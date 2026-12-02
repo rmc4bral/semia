@@ -81,13 +81,13 @@ def registrar(pg, ctx, s, frames=False):
 with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={'width': 390, 'height': 797}, device_scale_factor=3, has_touch=True, is_mobile=True,
-                         permissions=['geolocation'], geolocation={'latitude': -35.9445, 'longitude': -60.3950, 'accuracy': 3},
+                         permissions=['geolocation', 'notifications', 'camera'], geolocation={'latitude': -35.9445, 'longitude': -60.3950, 'accuracy': 3},
                          timezone_id='America/Argentina/Buenos_Aires', locale='es-AR')
     pg = ctx.new_page()
     pg.goto(URL + '/login'); pg.wait_for_selector('.login-card')
     pg.fill('input[autocomplete=username]', 'rodma'); pg.fill('input[type=password]', 'rmaldonado'); pg.click('button[type=submit]')
     pg.wait_for_timeout(1200)
-    for t in ['Permitir ubicación', 'Ahora no']:
+    for t in ['Permitir todo', 'Ahora no']:
         if pg.locator(f'button:has-text("{t}")').count(): pg.click(f'button:has-text("{t}")'); break
     pg.wait_for_selector('.satmap')
     pg.request.post(URL + '/api.php?action=saveUser', data=json.dumps({'u': {'user': 'rodma', 'nombre': 'Rodrigo', 'apellido': 'Maldonado', 'rol': 'admin'}}), headers={'Content-Type': 'application/json'})
@@ -142,11 +142,11 @@ with sync_playwright() as p:
     pg.goto(URL + '/dashboard/estadisticas'); pg.wait_for_selector('.st-kpis'); pg.wait_for_timeout(1600); shot(pg, '13-estadisticas')
     pg.goto(URL + '/dashboard/lotes'); pg.wait_for_selector('.lot-card'); pg.wait_for_timeout(800); shot(pg, '12-lotes')
     # escritorio
-    d = br.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=2, permissions=['geolocation'],
+    d = br.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=2, permissions=['geolocation', 'notifications', 'camera'],
                        geolocation={'latitude': start[0], 'longitude': start[1], 'accuracy': 4}, timezone_id='America/Argentina/Buenos_Aires', locale='es-AR')
     dp = d.new_page(); dp.goto(URL + '/login'); dp.wait_for_selector('.login-card')
     dp.fill('input[autocomplete=username]', 'rodma'); dp.fill('input[type=password]', 'rmaldonado'); dp.click('button[type=submit]'); dp.wait_for_timeout(1200)
-    for t in ['Permitir ubicación', 'Ahora no']:
+    for t in ['Permitir todo', 'Ahora no']:
         if dp.locator(f'button:has-text("{t}")').count(): dp.click(f'button:has-text("{t}")'); break
     dp.wait_for_selector('.satmap'); dp.wait_for_timeout(4000); dp.screenshot(path=str(OUT / '20-escritorio-inicio.png'))
     dp.goto(URL + '/dashboard/silos'); dp.wait_for_selector('.silo-row'); dp.wait_for_timeout(1200); dp.screenshot(path=str(OUT / '21-escritorio-silos.png'))

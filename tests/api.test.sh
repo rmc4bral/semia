@@ -139,6 +139,11 @@ R=$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)
 chk disp-lista "$R" '"id":"bbbbbbbbbbbbbbbb2222","primero":"[^"]*","bloqueado":false,"user":"peon","tipo":"apk"'
 chk disp-modelo "$R" '"modelo":"SM-A515F - Android 13"'
 chk disp-este "$R" '"este":"aaaaaaaaaaaaaaaa1111"'
+# diagnóstico del GPS informado por el dispositivo (se ve en Usuarios → Dispositivos)
+sleep 1; curl -s -o /dev/null -b $O "${DO[@]}" -H 'X-Acopia-Gps: sinsenal' $B/api.php?action=rev
+chk disp-gps "$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)" '"gps":"sinsenal"'
+curl -s -o /dev/null -b $O "${DO[@]}" -H 'X-Acopia-Gps: <script>' $B/api.php?action=rev
+chk disp-gps-filtra "$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)" '"gps":"sinsenal"'
 chk disp-supervisor "$(curl -s -b $O "${DO[@]}" $B/api.php?action=devices)" 'Solo el administrador'
 chk disp-propio "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"aaaaaaaaaaaaaaaa1111","bloqueado":true}' $B/api.php?action=setDevice)" 'estás usando'
 chk disp-bloquear "$(curl -s -b $A "${J[@]}" "${DA[@]}" -d '{"id":"bbbbbbbbbbbbbbbb2222","bloqueado":true}' $B/api.php?action=setDevice)" '"bloqueado":true,"user":"peon"'

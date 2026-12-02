@@ -516,6 +516,8 @@ function devName(x) {
   const model = (x.modelo || '').split(' - ')[0];
   return x.tipo === 'apk' ? { t: 'App Android', d: [model, model ? '' : os].filter(Boolean).join(' ') || os } : x.tipo === 'pwa' ? { t: 'App instalada', d: [model, os].filter(Boolean).join(' · ') } : { t: br, d: [model, os].filter(Boolean).join(' · ') };
 }
+// estado del GPS que informa cada dispositivo (sirve para diagnosticar problemas de ubicación)
+const GPS_TXT = g => { const [k, m] = String(g).split(' '); return ({ ok: `GPS ±${m} m`, sinsenal: 'GPS sin señal', apagado: 'ubicación del teléfono apagada', denegado: 'permiso de ubicación denegado', nogps: 'sin GPS' })[k] || ''; };
 function DevicesGroup({ state, me, store }) {
   const toast = useToast();
   const [list, setList] = useState(null), [este, setEste] = useState(null), [ask, setAsk] = useState(null), [solo, setSolo] = useState('apk'), [busy, setBusy] = useState(false);
@@ -543,7 +545,7 @@ function DevicesGroup({ state, me, store }) {
             <span className={`dev-ic is-${x.tipo || 'web'}`} aria-hidden="true"><Icon name={x.tipo === 'apk' || x.tipo === 'pwa' || /Android|iPhone/.test(x.ua || '') ? 'phone' : 'monitor'} size={17} /></span>
             <div className="dev-main">
               <b>{n.t}{n.d ? <span className="muted"> · {n.d}</span> : null}{yo && <span className="dev-yo">este dispositivo</span>}</b>
-              <span className="muted small">{quien(x.user)} · {x.bloqueado ? `deshabilitado ${hace(x.bloqueadoEn)}` : `último uso ${hace(x.ultimo)}`}</span>
+              <span className="muted small">{quien(x.user)} · {x.bloqueado ? `deshabilitado ${hace(x.bloqueadoEn)}` : `último uso ${hace(x.ultimo)}`}{x.gps ? <> · <span className={`dev-gps is-${x.gps.split(' ')[0]}`}>{GPS_TXT(x.gps)}</span></> : null}</span>
             </div>
             <span className={`dev-state ${x.bloqueado ? 'is-off' : 'is-on'}`}>{x.bloqueado ? 'Deshabilitada' : 'Habilitada'}</span>
             {x.bloqueado

@@ -22,12 +22,12 @@ JS = r"""() => {
 def run(w, h, who='rodma', pw='rmaldonado'):
     res = {}
     with sync_playwright() as p:
-        b = p.chromium.launch(); c = b.new_context(viewport={'width': w, 'height': h}, geolocation={'latitude': -35.9455, 'longitude': -60.3815, 'accuracy': 5}, permissions=['geolocation'])
+        b = p.chromium.launch(); c = b.new_context(viewport={'width': w, 'height': h}, geolocation={'latitude': -35.9455, 'longitude': -60.3815, 'accuracy': 5}, permissions=['geolocation', 'notifications', 'camera'])
         pg = c.new_page(); pg.goto(URL + '/'); pg.wait_for_selector('.hero'); pg.evaluate('scrollTo(0, document.body.scrollHeight)'); pg.wait_for_timeout(1000); pg.evaluate('scrollTo(0, 0)'); res['landing'] = pg.evaluate(JS)
         pg.goto(URL + '/login'); pg.wait_for_selector('.login-card')
         res['login'] = pg.evaluate(JS)
         pg.fill('input[autocomplete=username]', who); pg.fill('input[type=password]', pw); pg.click('button[type=submit]'); pg.wait_for_timeout(1200)
-        for t in ['Permitir ubicación', 'Ahora no']:
+        for t in ['Permitir todo', 'Ahora no']:
             if pg.locator(f'button:has-text("{t}")').count(): pg.click(f'button:has-text("{t}")'); break
         pg.wait_for_selector('.satmap'); pg.wait_for_timeout(800)
         res['mapa'] = pg.evaluate(JS)

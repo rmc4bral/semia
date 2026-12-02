@@ -164,19 +164,27 @@ export function KbTextArea({ value, onChange, rows = 3, placeholder, disabled, m
   const autoCap = !txt.trim() || /[.!?¡¿]\s+$|\n\s*$/.test(txt);
   const upper = shift || autoCap;
   useEffect(() => { if (open && custom) { const el = ta.current; if (el) { el.scrollTop = el.scrollHeight; } } }, [txt, open, custom]);
-  function put(s) { onChange((txt + s).slice(0, maxLength)); }
+  // texto y estado del teclado al día aunque se toque rápido (antes de que la pantalla se actualice):
+  // así no se pierden ni se repiten letras, y la mayúscula o la tilde se aplican a la tecla correcta
+  const cur = useRef(txt), st = useRef({ shift, dead, layer });
+  useEffect(() => { cur.current = txt; }, [txt]);
+  st.current.layer = layer;
+  const emit = v => { cur.current = v; onChange(v); };
+  function put(s) { emit((cur.current + s).slice(0, maxLength)); }
   function key(k) {
-    if (k === 'shift') return setShift(v => !v);
-    if (k === 'num' || k === 'abc') return setLayer(k === 'num' ? 'num' : 'abc');
-    if (k === 'del') return onChange(txt.slice(0, -1));
-    if (k === '´') return setDead(v => !v);
-    if (k === 'space') { setDead(false); return put(' '); }
-    if (k === 'enter') { setDead(false); return put('\n'); }
+    const t = cur.current, x = st.current;
+    if (k === 'shift') { x.shift = !x.shift; return setShift(x.shift); }
+    if (k === 'num' || k === 'abc') { x.layer = k; return setLayer(k); }
+    if (k === 'del') return emit(t.slice(0, -1));
+    if (k === '´') { x.dead = !x.dead; return setDead(x.dead); }
+    if (k === 'space') { x.dead = false; setDead(false); return put(' '); }
+    if (k === 'enter') { x.dead = false; setDead(false); return put('\n'); }
     if (k === 'kg') return put(' kg');
     let c = k;
-    if (layer === 'abc' && upper) c = c.toUpperCase();
-    if (dead) { c = ACC[c] || c; setDead(false); }
-    put(c); setShift(false);
+    const cap = x.shift || !t.trim() || /[.!?¡¿]\s+$|\n\s*$/.test(t);
+    if (x.layer === 'abc' && cap) c = c.toUpperCase();
+    if (x.dead) { c = ACC[c] || c; x.dead = false; setDead(false); }
+    put(c); x.shift = false; setShift(false);
   }
   function goSystem() { setSys(true); setOpen(false); setTimeout(() => { ta.current?.focus(); }, 30); }
   const lbl = k => ({ shift: <Icon name="shift" size={20} />, del: <Icon name="back" size={20} />, num: '123', abc: 'ABC', space: 'espacio', enter: <Icon name="enter" size={20} />, '´': '´' }[k] ?? (layer === 'abc' && upper && k.length === 1 ? k.toUpperCase() : dead && ACC[k] ? ACC[k] : k));

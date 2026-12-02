@@ -2514,3 +2514,15 @@ path.sat-sub { stroke-linejoin: round; }
 .photo-full img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; cursor: default; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .photo-full-x { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.dev-gps.is-ok { color: var(--accent-fg); }
+.dev-gps.is-sinsenal, .dev-gps.is-apagado, .dev-gps.is-denegado { color: var(--danger, #DC2626); }
+/* permisos al iniciar */
+.perm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.perm { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.perm:last-child { border-bottom: 0; }
+.perm > .ic { color: var(--accent-fg); }
+.perm span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.perm b { font-size: 15px; } .perm small { font-size: 13px; line-height: 1.35; }
+.perm em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.perm.is-ok em { color: var(--accent-fg); } .perm.is-no em { color: var(--danger, #DC2626); }
+.geo-gate { grid-template-rows: 1fr auto auto auto; }

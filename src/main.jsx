@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
-import { detectMode, createStore, resolvePhoto } from './store.js';
+import { detectMode, createStore, resolvePhoto, gpsDiag } from './store.js';
 import { fmtFecha, parseFecha, readMapFile, defaultCorners } from './maplayers.js';
 import { Clima } from './clima.jsx';
 import { buildGeo, locateLot, controlPoints, metersBetween, pointInPoly, snapToBorder, isSiloLot, normalizeState, siloLot, lotName } from './geo.js';
@@ -33,17 +33,41 @@ function go(path, replace = false) {
 
 /* ---------- GPS en tiempo real ---------- */
 function useGps(enabled) {
-  const [fix, setFix] = useState(null), [err, setErr] = useState(null);
+  const [fix, setFix] = useState(null), [err, setErr] = useState(null), [, tick] = useState(0);
   useEffect(() => {
-    if (!enabled) return;
-    if (!('geolocation' in navigator)) { setErr('Este dispositivo no tiene GPS disponible'); return; }
-    const id = navigator.geolocation.watchPosition(
-      p => { const f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: Date.now(), heading: Number.isFinite(p.coords.heading) ? p.coords.heading : null, speed: Number.isFinite(p.coords.speed) ? p.coords.speed : null }; lastLiveFix = f; setFix(f); setErr(null); },
-      e => setErr(e.code === 1 ? 'Permiso de ubicación denegado' : 'Sin señal GPS'),
-      { enableHighAccuracy: true, maximumAge: 4000, timeout: 25000 });
-    return () => navigator.geolocation.clearWatch(id);
+    if (!enabled) return undefined;
+    if (!('geolocation' in navigator)) { setErr('Este dispositivo no tiene GPS disponible'); gpsDiag('nogps'); return undefined; }
+    // En Android (navegador y app instalada) el seguimiento del GPS a veces se corta: al volver de segundo plano,
+    // tras un error o cuando el teléfono suspende el GPS. Por eso se vuelve a pedir solo cuando deja de llegar señal,
+    // y si la señal precisa no aparece se acepta también la ubicación aproximada (red/Wi-Fi) mientras tanto.
+    let id = null, last = Date.now(), fallos = 0, alta = true, dead = false;
+    const ok = p => {
+      const f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: Date.now(), heading: Number.isFinite(p.coords.heading) ? p.coords.heading : null, speed: Number.isFinite(p.coords.speed) ? p.coords.speed : null };
+      last = f.ts; fallos = 0;
+      if (!alta && f.acc <= 30) { alta = true; arrancar(); } // volvió la señal precisa
+      lastLiveFix = f; setFix(f); setErr(null); gpsDiag('ok', f.acc);
+    };
+    const mal = e => {
+      if (e.code === 1) { setErr('Permiso de ubicación denegado'); gpsDiag('denegado'); return; }
+      fallos++;
+      setErr(e.code === 2 ? 'Ubicación del teléfono apagada' : 'Sin señal GPS'); gpsDiag(e.code === 2 ? 'apagado' : 'sinseñal');
+      if (fallos >= 2 && alta) { alta = false; arrancar(); } // probar con la ubicación aproximada
+    };
+    function arrancar() {
+      if (dead) return;
+      if (id != null) navigator.geolocation.clearWatch(id);
+      id = navigator.geolocation.watchPosition(ok, mal, { enableHighAccuracy: alta, maximumAge: alta ? 3000 : 15000, timeout: alta ? 20000 : 30000 });
+    }
+    arrancar();
+    // vigía: si pasan 15 s sin lecturas, se reinicia el seguimiento
+    const vigia = setInterval(() => { if (!document.hidden && Date.now() - last > 15000) { last = Date.now(); arrancar(); } tick(n => n + 1); }, 5000);
+    const vis = () => { if (!document.hidden) { last = Date.now(); alta = true; arrancar(); } };
+    document.addEventListener('visibilitychange', vis); window.addEventListener('focus', vis);
+    return () => { dead = true; clearInterval(vigia); document.removeEventListener('visibilitychange', vis); window.removeEventListener('focus', vis); if (id != null) navigator.geolocation.clearWatch(id); };
   }, [enabled]);
-  return { fix, err };
+  // una lectura de hace más de 30 s ya no se muestra como posición actual
+  const vigente = fix && Date.now() - fix.ts < 30000 ? fix : null;
+  return { fix: vigente, err: !vigente && !err && fix ? 'Buscando señal GPS…' : err };
 }
 // Toma un punto: mejor precisión durante unos segundos (usa también la última lectura en vivo si es reciente)
 let lastLiveFix = null;
@@ -66,31 +90,56 @@ function captureFix(ms = 7000) {
   });
 }
 
-/* ---------- Primer paso: activar la ubicación ---------- */
+/* ---------- Primer paso: permisos de la app (ubicación, notificaciones y cámara) ---------- */
+// estado de cada permiso: 'ok' · 'pend' · 'no' · 'na' (el dispositivo no lo tiene)
+async function permisoDe(name) {
+  if (name === 'notifications') { if (!('Notification' in window)) return 'na'; return Notification.permission === 'granted' ? 'ok' : Notification.permission === 'denied' ? 'no' : 'pend'; }
+  if (name === 'camera' && !navigator.mediaDevices?.getUserMedia) return 'na';
+  if (name === 'geolocation' && !('geolocation' in navigator)) return 'na';
+  try { const p = await navigator.permissions?.query({ name }); if (p) return p.state === 'granted' ? 'ok' : p.state === 'denied' ? 'no' : 'pend'; } catch { /* */ }
+  return 'pend';
+}
+export async function permisosPendientes() {
+  const r = await Promise.all(['geolocation', 'notifications', 'camera'].map(permisoDe));
+  return r.some(x => x === 'pend');
+}
 function GeoGate({ onDone, required, onBack, est }) {
   const [st, setSt] = useState('ask'), [busy, setBusy] = useState(false);
+  const [perm, setPerm] = useState({ geolocation: 'pend', notifications: 'pend', camera: 'pend' });
+  const leer = async () => setPerm({ geolocation: await permisoDe('geolocation'), notifications: await permisoDe('notifications'), camera: await permisoDe('camera') });
+  useEffect(() => { leer(); }, []); // eslint-disable-line
   function pedir() {
     if (!('geolocation' in navigator)) { setSt('nogps'); return; }
     setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      () => { pref.set('geo', 'ok'); onDone(true); },
-      e => { setBusy(false); if (e.code === 1) setSt('denied'); else { pref.set('geo', 'ok'); onDone(true); } },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    // los tres pedidos salen juntos con el mismo toque (el sistema los muestra uno tras otro)
+    const geoP = new Promise(res => navigator.geolocation.getCurrentPosition(() => res('ok'), e => res(e.code === 1 ? 'no' : 'ok'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }));
+    const notP = 'Notification' in window && Notification.permission === 'default' ? Notification.requestPermission().catch(() => 'default') : Promise.resolve();
+    const camP = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(s => s.getTracks().forEach(t => t.stop())).catch(() => null) : Promise.resolve();
+    Promise.all([geoP, notP, camP]).then(async ([g]) => {
+      pref.set('perms', 'hecho'); await leer(); setBusy(false);
+      if (g === 'no') { setSt('denied'); return; }
+      pref.set('geo', 'ok'); onDone(true);
+    });
   }
+  const P = [['geolocation', 'gps', 'Ubicación', 'Te ubica sobre los lotes y marca cada silobolsa'], ['notifications', 'bell', 'Notificaciones', 'Avisos de nuevas versiones y novedades'], ['camera', 'camera', 'Cámara', 'Fotos de las silobolsas desde la ficha']];
+  const ESTADO = { ok: 'Permitido', no: 'Bloqueado', pend: 'Pendiente', na: 'No disponible' };
   return (
     <div className="geo-gate">
       <div className="geo-gate-art" aria-hidden="true"><span className="geo-gate-ring" /><span className="geo-gate-ring r2" /><span className="geo-gate-dot"><Icon name="gps" size={30} /></span></div>
       <div className="geo-gate-txt">
         <span className="geo-gate-step">{est ? `${est} · ` : ''}{required ? 'Paso 2 de 2' : 'Antes de empezar'}</span>
-        <h1>{st === 'denied' ? 'La ubicación está bloqueada' : st === 'nogps' ? 'Este dispositivo no tiene GPS' : 'Activá tu ubicación'}</h1>
+        <h1>{st === 'denied' ? 'La ubicación está bloqueada' : st === 'nogps' ? 'Este dispositivo no tiene GPS' : 'Permisos de la app'}</h1>
         <p className="muted">{st === 'denied'
           ? 'Habilitala en el navegador: tocá el candado junto a la dirección → Permisos → Ubicación → Permitir. Después volvé a intentar.'
           : st === 'nogps' ? 'Podés usar la app marcando las silobolsas tocando el mapa.'
-          : required ? 'Para registrar silobolsas hace falta el GPS del celular: te ubica sobre los lotes y marca la cabecera y la cola de cada bolsa.'
-          : 'Acopia usa el GPS del celular para ubicarte sobre los lotes y registrar la cabecera y la cola de cada silobolsa.'}</p>
+          : required ? 'Para registrar silobolsas hacen falta el GPS, la cámara para las fotos y los avisos de la app.'
+          : 'Acopia necesita estos permisos para trabajar en el campo. Tocá «Permitir todo» y aceptá cada aviso del teléfono.'}</p>
       </div>
+      {st !== 'nogps' && <ul className="perm-list" aria-label="Permisos de la app">
+        {P.map(([k, ic, t, d]) => <li key={k} className={`perm is-${perm[k]}`}><Icon name={ic} size={19} /><span><b>{t}</b><small className="muted">{d}</small></span><em>{ESTADO[perm[k]]}</em></li>)}
+      </ul>}
       <div className="geo-gate-act">
-        {st !== 'nogps' && <Button variant="primary" className="block" icon="gps" onClick={pedir} disabled={busy}>{busy ? 'Buscando señal…' : st === 'denied' ? 'Volver a intentar' : 'Permitir ubicación'}</Button>}
+        {st !== 'nogps' && <Button variant="primary" className="block" icon="gps" onClick={pedir} disabled={busy}>{busy ? 'Pidiendo permisos…' : st === 'denied' ? 'Volver a intentar' : 'Permitir todo'}</Button>}
         {required && st !== 'nogps' ? onBack && <Button variant="ghost" className="block" onClick={onBack}>Cambiar sección</Button>
           : <Button variant="ghost" className="block" onClick={() => { if (!required) { try { sessionStorage.setItem('semia.geoLater', '1'); } catch { /* */ } } onDone(false); }}>{st === 'nogps' ? 'Continuar' : 'Ahora no'}</Button>}
       </div>
@@ -716,7 +765,9 @@ function App() {
     (async () => {
       try {
         const p = await navigator.permissions?.query({ name: 'geolocation' });
-        if (p?.state === 'granted') return setGeoGate('ok');
+        // en celulares, tablets y la app instalada: la primera vez se piden juntos ubicación, notificaciones y cámara
+        const tactil = matchMedia('(pointer: coarse)').matches;
+        if (p?.state === 'granted' && !(tactil && pref.get('perms', '') !== 'hecho' && await permisosPendientes())) return setGeoGate('ok');
       } catch { /* sin API de permisos (iOS): se decide por lo recordado */ }
       let later = false; try { later = sessionStorage.getItem('semia.geoLater') === '1'; } catch { /* */ }
       setGeoGate(pref.get('geo', '') === 'ok' ? 'ok' : later ? 'off' : 'ask');

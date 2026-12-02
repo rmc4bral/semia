@@ -219,6 +219,14 @@ with sync_playwright() as p:
         check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is not None and dborde(st['silos'][1]['map'], L16) < 0.05, f'{tag}: punto único sobre la línea del contorno ({dborde(st["silos"][1]["map"], L16):.2f})')
         check(page.locator('path.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0, f'{tag}: silos en satélite como puntos blancos')
         check('RB16002' in page.inner_text('.silo-bar') and '150.000' in page.inner_text('.silo-bar'), f'{tag}: la ficha rápida muestra ID y KG')
+        # la foto de la ficha va en miniatura y se puede ver completa
+        page.click('.silo-bar button:has-text("Ficha")'); page.wait_for_selector('.modal .photo-thumb img')
+        page.click('.modal .photo-thumb'); page.wait_for_selector('.photo-full img')
+        fit = page.evaluate("() => { const i = document.querySelector('.photo-full img'); return [getComputedStyle(i).objectFit, i.naturalWidth > 0, i.getBoundingClientRect().width <= innerWidth] }")
+        page.keyboard.press('Escape'); page.wait_for_timeout(200)
+        check(fit == ['contain', True, True] and page.locator('.photo-full').count() == 0 and page.locator('.modal .silo-id').count() == 1, f'{tag}: foto completa sin recortes; Esc la cierra y deja la ficha abierta {fit}')
+        page.click('.modal-foot button:has-text("Cerrar")') if page.locator('.modal-foot button:has-text("Cerrar")').count() else page.keyboard.press('Escape')
+        page.wait_for_selector('.modal', state='detached')
         # mover silo: se desplaza y vuelve a la línea del contorno
         page.click('.silo-bar button:has-text("Mover")'); page.wait_for_selector('.move-handle')
         before = st['silos'][1]['map']

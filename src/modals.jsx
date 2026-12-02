@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Button, Field, TextInput, TextArea, Select, Icon, useToast, fmtKg, fmtDate, fmtNum, parseNum, DateField, dayOf, fmtDay, isoDay } from './ui.jsx';
 import { NumField, KbTextArea, kgToT, fmtTyped } from './keyboard.jsx';
@@ -31,10 +32,30 @@ export function compressImage(file, max = 1280, q = 0.72) {
   });
 }
 
-export function PhotoView({ refPath, className }) {
-  const [src, setSrc] = useState(null);
+export function PhotoView({ refPath, className, zoom }) {
+  const [src, setSrc] = useState(null), [full, setFull] = useState(false);
   useEffect(() => { let on = true; resolvePhoto(refPath).then(s => on && setSrc(s)); return () => { on = false; }; }, [refPath]);
-  return src ? <img src={src} alt="Foto del silo" className={className} /> : null;
+  useEffect(() => {
+    if (!full) return undefined;
+    const k = e => { if (e.key === 'Escape') { e.stopPropagation(); setFull(false); } };
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
+  }, [full]);
+  if (!src) return null;
+  if (!zoom) return <img src={src} alt="Foto del silo" className={className} />;
+  // miniatura: al tocarla se ve la foto completa, sin recortes
+  return (
+    <>
+      <button type="button" className={`photo-thumb ${className || ''}`} onClick={() => setFull(true)} aria-label="Ver la foto completa">
+        <img src={src} alt="Foto del silo" />
+        <span className="photo-thumb-tag"><Icon name="expand" size={14} />Ver completa</span>
+      </button>
+      {full && createPortal(
+        <div className="photo-full" role="dialog" aria-modal="true" aria-label="Foto del silo" onClick={() => setFull(false)}>
+          <img src={src} alt="Foto del silo completa" onClick={e => e.stopPropagation()} />
+          <button type="button" className="photo-full-x" aria-label="Cerrar" onClick={() => setFull(false)}><Icon name="close" size={22} /></button>
+        </div>, document.body)}
+    </>
+  );
 }
 
 /* ---------- Alta / edición de silobolsa ---------- */
@@ -306,7 +327,7 @@ export function SiloCard({ silo: s, state, me, geo, store, onState, onClose, onE
         {s.editadoPor && s.editadoEn && s.editadoEn !== s.creadoEn && <div className="span-2"><dt>Última edición</dt><dd>{fmtDate(s.editadoEn)} · {userName(s.editadoPor, state)}</dd></div>}
         {s.obs && <div className="span-2"><dt>Observaciones</dt><dd className="card-obs">{s.obs}</dd></div>}
       </dl>
-      {s.foto && <PhotoView refPath={s.foto} className="card-photo" />}
+      {s.foto && <PhotoView refPath={s.foto} className="card-photo" zoom />}
     </Modal>
   );
 }

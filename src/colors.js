@@ -1,8 +1,8 @@
-// Colores por variedad (paleta limpia y actual, sin naranjas ni marrones): el verde de la marca queda para Soja y cada
-// grano conocido tiene su tono fijo; las variedades propias de la empresa siguen la rueda.
-// Tonos medios: se leen igual sobre el tema claro, el oscuro y el satélite.
-const FIJOS = { soja: '#7DC242', 'maíz': '#FACC15', maiz: '#FACC15', trigo: '#38BDF8', girasol: '#A78BFA', sorgo: '#F472B6', cebada: '#2DD4BF' };
-const RUEDA = ['#818CF8', '#34D399', '#60A5FA', '#E879F9', '#22D3EE', '#A3E635', '#94A3B8'];
+// Colores por variedad · paleta «Alto contraste» (elegida por el usuario): tonos saturados y brillantes, sin pasteles,
+// naranjas ni marrones; resaltan sobre el satélite y el tema oscuro. Cada grano conocido tiene su tono fijo;
+// las variedades propias de la empresa siguen la rueda (también saturada).
+const FIJOS = { soja: '#A3E635', 'maíz': '#FFD60A', maiz: '#FFD60A', trigo: '#00B4FF', girasol: '#B15CFF', sorgo: '#FF3D7F', cebada: '#00E0B8' };
+const RUEDA = ['#4D7CFF', '#00D084', '#FF5CDB', '#00D4E8', '#D4F000', '#7C5CFF', '#9AA5B1'];
 export const SIN_GRANO = '#8A8A8A';
 export function varColor(grano, state) {
   if (!grano || grano === 'Sin grano') return SIN_GRANO;

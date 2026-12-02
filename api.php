@@ -239,12 +239,14 @@ function deviceGate(?array $me): void {
   $kind = in_array($_SERVER['HTTP_X_ACOPIA_KIND'] ?? '', ['apk', 'pwa', 'web'], true) ? $_SERVER['HTTP_X_ACOPIA_KIND'] : 'web';
   $model = str($_SERVER['HTTP_X_ACOPIA_MODEL'] ?? '', 60);
   $ua = str($_SERVER['HTTP_USER_AGENT'] ?? '', 300);
-  $blocked = withDevices(function (&$d) use ($id, $kind, $model, $ua, $me) {
+  // estado del GPS informado por la app: «ok 5» (precisión en metros), «sinsenal», «apagado», «denegado», «nogps»
+  $gps = preg_match('/^(ok \d{1,5}|sinsenal|apagado|denegado|nogps)$/', $_SERVER['HTTP_X_ACOPIA_GPS'] ?? '') ? $_SERVER['HTTP_X_ACOPIA_GPS'] : '';
+  $blocked = withDevices(function (&$d) use ($id, $kind, $model, $ua, $me, $gps) {
     $x = $d[$id] ?? null; $now = time();
     if (!$x) { if (!$me) return false; $x = ['id' => $id, 'primero' => gmdate('c'), 'bloqueado' => false]; }
     if (!empty($x['bloqueado'])) return $x;
-    if ($me && (($x['user'] ?? '') !== $me['user'] || ($x['tipo'] ?? '') !== $kind || $now - strtotime($x['ultimo'] ?? '1970-01-01') > 60 || ($model && ($x['modelo'] ?? '') !== $model))) {
-      $x = array_merge($x, ['user' => $me['user'], 'tipo' => ($x['tipo'] ?? '') === 'apk' ? 'apk' : $kind, 'ua' => $ua, 'ultimo' => gmdate('c')] + ($model ? ['modelo' => $model] : []));
+    if ($me && (($x['user'] ?? '') !== $me['user'] || ($x['tipo'] ?? '') !== $kind || $now - strtotime($x['ultimo'] ?? '1970-01-01') > 60 || ($model && ($x['modelo'] ?? '') !== $model) || ($gps && explode(' ', $x['gps'] ?? '')[0] !== explode(' ', $gps)[0]))) {
+      $x = array_merge($x, ['user' => $me['user'], 'tipo' => ($x['tipo'] ?? '') === 'apk' ? 'apk' : $kind, 'ua' => $ua, 'ultimo' => gmdate('c')] + ($model ? ['modelo' => $model] : []) + ($gps ? ['gps' => $gps, 'gpsEn' => gmdate('c')] : []));
       $d[$id] = $x;
       if (count($d) > 500) { uasort($d, fn($a, $b) => strcmp($b['ultimo'] ?? '', $a['ultimo'] ?? '')); $d = array_slice($d, 0, 500, true); }
     }

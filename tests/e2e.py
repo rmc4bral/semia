@@ -520,7 +520,7 @@ with sync_playwright() as p:
     page.click('button:has-text("Informe PDF")'); page.wait_for_selector('.pr-pick')
     check(page.url.endswith('/dashboard/imprimir') and page.title() == 'Acopia · Informe' and page.locator('.nav .nav-item.is-on:has-text("Informe")').count() == 1, f'informe: menú propio, ruta y título ({page.url})')
     meta_t = page.inner_text('.print-screen .pr-meta')
-    check('Informe de existencias' in page.inner_text('.print-screen .pr-title') and 'N° 01' in meta_t and time.strftime('%d/%m/%y') in meta_t and 'Rodrigo' not in meta_t, f'informe: título, número de documento y fecha (sin quién lo generó) ({meta_t!r})')
+    check('Informe de existencias' in page.inner_text('.print-screen .pr-title') and 'N°' not in meta_t and time.strftime('%d/%m/%y') in meta_t and 'Rodrigo' not in meta_t, f'informe: título y solo la fecha, sin número (sin quién lo generó) ({meta_t!r})')
     check(page.locator('.print-screen .pr-vsep').count() == 1, 'informe: encabezado con separador')
     sts = page.request.get(URL + '/api.php?action=state').json()['state']['silos']
     act = [x for x in sts if not x.get('inicio') and not x.get('fin')]
@@ -542,7 +542,7 @@ with sync_playwright() as p:
     with page.expect_download(timeout=30000) as dl:
         page.click('.pr-acts button:has-text("Descargar PDF")')
     pdfb = open(dl.value.path(), 'rb').read()
-    check(pdfb[:5] == b'%PDF-' and dl.value.suggested_filename.startswith('Informe de existencias N° 01') and dl.value.suggested_filename.endswith('.pdf') and len(pdfb) > 5000 and (b'/MediaBox [0 0 595.' in pdfb or b'/MediaBox [0 0 595' in pdfb), f'informe: PDF A4 descargable ({dl.value.suggested_filename}, {len(pdfb)//1024} KB)')
+    check(pdfb[:5] == b'%PDF-' and dl.value.suggested_filename.startswith('Informe de existencias - ') and 'N°' not in dl.value.suggested_filename and dl.value.suggested_filename.endswith('.pdf') and len(pdfb) > 5000 and (b'/MediaBox [0 0 595.' in pdfb or b'/MediaBox [0 0 595' in pdfb), f'informe: PDF A4 descargable ({dl.value.suggested_filename}, {len(pdfb)//1024} KB)')
     # Orden de extracción: sección → buscar y tocar bolsas → secuencia numerada, recorrido en el mapa y casilla «Listo»
     page.click('.pr-pick .seg button:has-text("Orden de extracción")'); page.wait_for_selector('.pr-cands')
     check(page.locator('.print-screen .pr-map').count() == 0 and page.locator('.pr-seq .pr-row').count() == 0, 'orden: arranca sin bolsas elegidas')
@@ -552,6 +552,7 @@ with sync_playwright() as p:
     page.click('.pr-list-head .cal-link:has-text("Agregar todas")'); page.wait_for_selector('.pr-n-badge')
     nb = page.locator('.pr-seq .pr-row').count()
     ord0 = page.eval_on_selector_all('.print-screen .pr-det tbody tr td:nth-child(2)', 'es => es.map(e => e.textContent)')
+    check('N° 01' in page.inner_text('.print-screen .pr-meta'), 'orden: lleva número de documento (el informe no)')
     check('Orden de extracción' in page.inner_text('.print-screen .pr-title') and page.locator('.print-screen .pr-det th:has-text("Orden")').count() == 1 and nb == len(ord0) >= 1
           and page.locator('.print-screen .pr-det th:has-text("Listo")').count() == 1 and page.locator('.print-screen .pr-ord').count() == len(ord0) and page.locator('.print-screen .pr-map .pr-id').count() == nb, f'orden: hoja numerada con mapa ({len(ord0)} bolsas)')
     if len(ord0) > 1:

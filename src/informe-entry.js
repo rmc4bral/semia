@@ -44,9 +44,12 @@ async function crear(hoja, meta) {
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(13.5); doc.text(meta.titulo, xt, 16);
   doc.setLineWidth(0.25); doc.line(xt, 17.3, xt + doc.getTextWidth(meta.titulo) + 2, 17.3);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...GRIS); doc.text(meta.subtitulo || '', xt, 21.4);
-  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(meta.nro || '', M + W, 15.6, { align: 'right' });
-  doc.setLineWidth(0.25); doc.line(M + W - Math.max(doc.getTextWidth(meta.nro || '') + 4, 18), 16.9, M + W, 16.9);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(meta.fecha, M + W, 21.6, { align: 'right' });
+  // número (solo la orden de extracción) subrayado y la fecha debajo; sin número, la fecha queda sola y centrada en altura
+  if (meta.nro) {
+    doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(meta.nro, M + W, 15.6, { align: 'right' });
+    doc.setLineWidth(0.25); doc.line(M + W - Math.max(doc.getTextWidth(meta.nro) + 4, 18), 16.9, M + W, 16.9);
+  }
+  doc.setTextColor(...INK); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(meta.fecha, M + W, meta.nro ? 21.6 : 18.6, { align: 'right' });
   doc.setDrawColor(...INK); doc.setLineWidth(0.5); doc.line(M, 25.5, M + W, 25.5);
 
   // mapa (vectorial)
@@ -109,7 +112,7 @@ async function crear(hoja, meta) {
   const n = doc.internal.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GRIS);
-    doc.text(`${meta.titulo} ${meta.nro || ''} · ${meta.fecha}`, M, 289); doc.text(`Hoja ${i} de ${n} · acopia.app`, M + W, 289, { align: 'right' });
+    doc.text(`${meta.titulo}${meta.nro ? ` ${meta.nro}` : ''} · ${meta.fecha}`, M, 289); doc.text(`Hoja ${i} de ${n} · acopia.app`, M + W, 289, { align: 'right' });
   }
   return doc.output('blob');
 }

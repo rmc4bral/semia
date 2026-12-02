@@ -282,6 +282,7 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
   const nroVer = nro ?? ((state.docs?.[tipoDoc] || 0) + 1);
   const fmtNro = n => String(n).padStart(2, '0');
   async function reservar() {
+    if (!ordered) return null; // el informe de existencias no lleva número; solo la orden de extracción
     if (nro != null || !store) return nro;
     const r = await store.docNum(tipoDoc, me); onState?.(r.state); setNro(r.n);
     await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 60))); // que la hoja muestre el número antes de exportarla
@@ -295,14 +296,14 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
     setPdf(compartir ? 'share' : 'down');
     try {
       const lib = await loadInformeLib();
-      const n = await reservar() ?? nroVer;
+      const n = ordered ? (await reservar() ?? nroVer) : null;
       const hoy = isoDay(new Date());
       const sub = [listaSec || state.estancia?.nombre || '', filtrosTxt].filter(Boolean).join(' · ');
-      const blob = await lib.crear(sheetRef.current, { titulo, subtitulo: sub, fecha: fmtDay(hoy), nro: `N° ${fmtNro(n)}`, empresa: state.estancia?.nombre || '' });
+      const blob = await lib.crear(sheetRef.current, { titulo, subtitulo: sub, fecha: fmtDay(hoy), nro: ordered ? `N° ${fmtNro(n)}` : '', empresa: state.estancia?.nombre || '' });
       // nombre del archivo: «Orden de Extracción N° 01 - 01-DIC-26.pdf» (las barras no se permiten en nombres de archivo)
       const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
       const [yy, mm, dd] = hoy.split('-');
-      const nombre = `${ordered ? 'Orden de Extracción' : 'Informe de existencias'} N° ${fmtNro(n)} - ${dd}-${MES[+mm - 1]}-${yy.slice(2)}.pdf`;
+      const nombre = `${ordered ? `Orden de Extracción N° ${fmtNro(n)}` : 'Informe de existencias'} - ${dd}-${MES[+mm - 1]}-${yy.slice(2)}.pdf`;
       const file = new File([blob], nombre, { type: 'application/pdf' });
       if (compartir && navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file], title: titulo, text: `${titulo} · ${listaSec}` }); } catch (e) { if (e.name !== 'AbortError') throw e; }
@@ -322,7 +323,7 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
             <div className="pr-brand" aria-label="Acopia"><Logo size={36} /></div>
             <span className="pr-vsep" aria-hidden="true" />
             <div className="pr-title"><h2>{titulo}</h2><p>{listaSec || state.estancia?.nombre}{filtrosTxt ? ` · ${filtrosTxt}` : ''}</p></div>
-            <div className="pr-meta"><b>N° {fmtNro(nroVer)}</b><span>{fmtDay(isoDay(new Date()))}</span></div>
+            <div className="pr-meta">{ordered && <b>N° {fmtNro(nroVer)}</b>}<span>{fmtDay(isoDay(new Date()))}</span></div>
           </header>
           {ordered ? <>
             {silosOrd.length ? <PrintMap state={state} geo={geo} lots={lotsMapa} silos={silosOrd} ctx={ctx} H={H} zoom={false} ordered /> : <div className="pr-empty muted">Elegí las silobolsas a extraer: aparecen en el mapa con su número de salida.</div>}

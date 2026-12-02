@@ -2,7 +2,7 @@
 //  · NumField: teclado numérico con la conversión a toneladas (u otra) en vivo
 //  · KbTextArea: teclado de texto en español (ñ, tildes, números y signos) con tecla «Sistema»
 //    para volver al teclado del celular (dictado por voz)
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, fmtNum } from './ui.jsx';
 
@@ -61,30 +61,68 @@ export const kgToT = n => `${fmtNum(n / 1000, n % 1000 ? (n < 100000 ? 2 : 1) : 
 
 export function NumField({ value, onChange, unit, decimals = 0, maxDigits = 7, conv, placeholder, disabled, label, id }) {
   const [open, setOpen] = useState(false), [touch] = useState(coarse);
-  const kb = useRef(null), field = useRef(null);
+  const kb = useRef(null), field = useRef(null), inp = useRef(null);
   useDock(open, kb, field);
   useOutside(open, [kb, field], () => setOpen(false));
   const raw = String(value ?? '');
+  // último valor escrito: con toques rápidos (o la tecla de borrar mantenida) dos teclas pueden llegar
+  // antes de que la pantalla se actualice; leyendo de acá no se pierde ni se repite ningún dígito
+  const cur = useRef(raw);
+  useEffect(() => { cur.current = raw; }, [raw]);
   const n = raw === '' ? null : Number(raw.replace(/\./g, '').replace(',', '.'));
   const extra = n != null && isFinite(n) && conv ? conv(n) : null;
+  // misma regla para el teclado propio y para el teclado físico: hasta maxDigits enteros y «decimals» decimales
+  const limpiar = txt => {
+    let [i, d] = String(txt).split(',');
+    i = (i || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, maxDigits);
+    if (!decimals || d === undefined) return fmtTyped(i, 0);
+    return fmtTyped(`${i},${d.replace(/\D/g, '').slice(0, decimals)}`, decimals);
+  };
+  const emitir = s => { cur.current = s; onChange(s); };
   function key(k) {
-    let [i, d] = raw.replace(/\./g, '').split(',');
+    let [i, d] = cur.current.replace(/\./g, '').split(',');
     i = i || '';
-    if (k === 'del') { if (d !== undefined) d = d.length ? d.slice(0, -1) : undefined; else i = i.slice(0, -1); if (d === '' && raw.endsWith(',')) d = undefined; }
+    if (k === 'del') { if (d !== undefined) d = d.length ? d.slice(0, -1) : undefined; else i = i.slice(0, -1); if (d === '' && cur.current.endsWith(',')) d = undefined; }
     else if (k === 'clr') { i = ''; d = undefined; }
     else if (k === ',') { if (decimals && d === undefined) d = ''; }
     else if (d !== undefined) { if (d.length < decimals) d += k; }
     else if ((i + k).replace(/^0+/, '').length <= maxDigits) i += k;
-    const s = i === '' && d === undefined ? '' : fmtTyped(d === undefined ? i : `${i},${d}`, decimals);
-    onChange(s);
+    emitir(i === '' && d === undefined ? '' : fmtTyped(d === undefined ? i : `${i},${d}`, decimals));
+  }
+  // teclado físico (incluido el numérico de la PC): el punto del teclado numérico se toma como coma decimal,
+  // los puntos de miles se ponen solos y el cursor no salta al final al reformatear
+  const caret = useRef(null);
+  useLayoutEffect(() => {
+    const el = inp.current, c = caret.current; if (!el || c == null || document.activeElement !== el) return;
+    caret.current = null;
+    let pos = el.value.length, seen = 0; // ubicar el cursor con la misma cantidad de dígitos (y coma) a su derecha
+    if (c > 0) for (let j = el.value.length - 1; j >= 0; j--) { if (/[\d,]/.test(el.value[j])) seen++; if (seen === c) { pos = j; break; } }
+    if (c === 0) pos = el.value.length; else if (seen < c) pos = 0;
+    try { el.setSelectionRange(pos, pos); } catch { /* */ }
+  }, [raw]);
+  function escribir(e) {
+    const el = e.target, v = el.value, at = el.selectionStart ?? v.length;
+    const [ei, ed] = v.replace(/\./g, '').split(',');
+    // si se pasa del máximo de dígitos, la tecla no se toma (no se corta otro número del final)
+    if ((ei || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').length > maxDigits || (decimals && ed && ed.replace(/\D/g, '').length > decimals)) {
+      const back = Math.max(0, at - 1); requestAnimationFrame(() => { try { el.setSelectionRange(back, back); } catch { /* */ } }); return;
+    }
+    caret.current = (v.slice(at).match(/[\d,]/g) || []).length;
+    emitir(limpiar(v.replace(decimals ? /[^\d,]/g : /\D/g, '')));
+  }
+  function teclaFisica(e) {
+    if (e.key === '.' || e.key === ',' || e.key === 'Decimal' || e.code === 'NumpadDecimal') {
+      e.preventDefault();
+      if (decimals && !cur.current.includes(',')) { caret.current = 0; emitir(limpiar(`${cur.current || '0'},`)); }
+    }
   }
   return (
     <>
       <div className={`num-field ${open ? 'is-open' : ''}`} ref={field}>
-        <input id={id} className="input num-input" value={raw} placeholder={placeholder} disabled={disabled}
-          inputMode={touch ? 'none' : 'decimal'} readOnly={touch} autoComplete="off" aria-label={label}
+        <input id={id} ref={inp} className="input num-input" value={raw} placeholder={placeholder} disabled={disabled}
+          inputMode={touch ? 'none' : (decimals ? 'decimal' : 'numeric')} readOnly={touch} autoComplete="off" aria-label={label}
           onFocus={() => touch && !disabled && setOpen(true)} onClick={() => touch && !disabled && setOpen(true)}
-          onChange={e => onChange(fmtTyped(e.target.value.replace(decimals ? /[^\d,]/g : /\D/g, ''), decimals))} />
+          onKeyDown={teclaFisica} onChange={escribir} />
         {unit && <span className="num-unit">{unit}</span>}
       </div>
       {extra && <span className="num-conv">= {extra}</span>}

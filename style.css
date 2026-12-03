@@ -2555,3 +2555,6 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 .sat-dot.is-2 span { font-size: calc(var(--dot, 15px) * .52); }
 .sat-dot.is-sel span { font-size: calc(var(--dot, 15px) * .68); }
 .sat-dot.is-sel.is-2 span { font-size: calc(var(--dot, 15px) * .58); }
+/* puntos de color por variedad, sin borde ni sombra */
+.sat-dot span { box-shadow: none; font-size: 0; }
+.sat-dot.is-sel span { box-shadow: 0 0 0 2.5px #fff; }

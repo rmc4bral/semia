@@ -38,7 +38,7 @@ export function borderInfo(ll, lot, geo) {
   return { m: sn.dist * (geo.metersPerUnit || 1), inside: pointInPoly(p, lot.poly) };
 }
 
-export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, lots = [], geo, lotId, onLot, noGps, onPickMap, onCancel, onDone, onProgress }) {
+export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, lots = [], secDe = () => '', geo, lotId, onLot, noGps, onPickMap, onCancel, onDone, onProgress }) {
   const [a, setA] = useState(null), [busy, setBusy] = useState(null), [err, setErr] = useState(null), [forma, setForma] = useState(modo);
   const rapido = forma === 'rapido';
   const alive = useRef(true);
@@ -56,6 +56,9 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
       .sort((x, y) => x.d - y.d).filter(x => x.d < 3000).slice(0, 3);
   })() : [];
   const sug = near[0]?.l.id || null;
+  // si estás dentro de un lote (o pegado a su borde) la app lo elige sola; «cambiar» deja elegir a mano
+  const [manual, setManual] = useState(false);
+  useEffect(() => { if (!lot && !manual && near[0] && near[0].d <= 25) onLot(near[0].l.id); }, [sug, near[0]?.d, manual, lot]); // eslint-disable-line
   const nearIds = new Set(near.map(n => n.l.id));
   const bi = step > 0 ? borderInfo(live, lot, geo) : null;
   const fmtD = d => (d === 0 ? 'Estás adentro' : d < 1000 ? `a ${fmtNum(d)} m` : `a ${fmtNum(d / 1000, 1)} km`);
@@ -85,7 +88,7 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
             {near.map((n, i) => (
               <button type="button" key={n.l.id} className={`cap-near-row ${i === 0 ? 'is-first' : ''}`} onClick={() => onLot(n.l.id)}>
                 <b className="cap-near-num">{n.l.num}</b>
-                <span className="cap-near-txt"><b>{fmtD(n.d)}</b><span>{fmtNum(n.l.ha, 0)} ha</span></span>
+                <span className="cap-near-txt"><b>{fmtD(n.d)}</b><span>{[secDe(n.l), `${fmtNum(n.l.ha, 0)} ha`].filter(Boolean).join(' · ')}</span></span>
                 <Icon name="chev" size={18} className="cap-near-go" />
               </button>
             ))}
@@ -93,14 +96,19 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
         </>}
         {lots.length ? <>
           <span className="cap-sec">{near.length ? 'Otro lote' : noGps ? 'Lotes' : 'Lotes · esperando tu ubicación'}</span>
-          <div className="cap-lots" role="radiogroup" aria-label="Todos los lotes">
-            {all.map(l => (
-              <button type="button" key={l.id} role="radio" aria-checked="false" className={`cap-lot ${l.id === sug ? 'is-sug' : nearIds.has(l.id) ? 'is-near' : ''}`} onClick={() => onLot(l.id)} aria-label={`Lote ${l.num}`}>
-                <b>{l.num}</b>
-              </button>
-            ))}
-          </div>
-        </> : <p className="form-err"><Icon name="alert" size={16} />No hay lotes con número en esta sección.</p>}
+          {[...new Set(all.map(l => secDe(l)))].map(sec => (
+            <div key={sec || '_'} className="cap-lots-sec">
+              {sec && <span className="cap-sec-sub">{sec}</span>}
+              <div className="cap-lots" role="radiogroup" aria-label={sec ? `Lotes de ${sec}` : 'Todos los lotes'}>
+                {all.filter(l => secDe(l) === sec).map(l => (
+                  <button type="button" key={l.id} role="radio" aria-checked="false" className={`cap-lot ${l.id === sug ? 'is-sug' : nearIds.has(l.id) ? 'is-near' : ''}`} onClick={() => onLot(l.id)} aria-label={`Lote ${l.num}${sec ? ` de ${sec}` : ''}`}>
+                    <b>{l.num}</b>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </> : <p className="form-err"><Icon name="alert" size={16} />No hay lotes con número cargados.</p>}
         <div className="cap-foot"><Button variant="ghost" onClick={onCancel}>Cancelar</Button></div>
       </div>
     );
@@ -110,9 +118,10 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
     <div className="cap-sheet" role="dialog" aria-label="Ubicar silobolsa por GPS">
       <div className="cap-top">
         <span className="cap-step">{noGps || rapido ? 'Paso 2 de 2' : `Paso ${step + 1} de 3`}</span>
-        <button type="button" className="cap-lot-chip" onClick={() => { setA(null); onLot(null); }} disabled={!!busy} aria-label={`Lote ${lot.num}, cambiar`}>Lote <b>{lot.num}</b><span>cambiar</span></button>
+        <button type="button" className="cap-lot-chip" onClick={() => { setA(null); setManual(true); onLot(null); }} disabled={!!busy} aria-label={`Lote ${lot.num}, cambiar`}>Lote <b>{lot.num}</b><span>cambiar</span></button>
         {!noGps && <span className={`cap-acc ${accClass(live?.acc)}`}><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}</span>}
       </div>
+      <p className="cap-where"><Icon name="pin" size={14} />{secDe(lot) ? <><b>{secDe(lot)}</b> · </> : null}Lote {lot.num}{manual ? '' : ' · detectado por tu ubicación'}</p>
       {noGps ? <>
         <h2 className="cap-title">Tocá en el mapa dónde está la bolsa</h2>
         <p className="cap-sub">Sin GPS: marcá el punto sobre el contorno del lote {lot.num}.</p>

@@ -422,15 +422,7 @@ export function ProfileScreen({ me, state, store, onState, onMe, theme, setTheme
           <Field label="Tema"><Segmented value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Claro', icon: 'sun' }, { value: 'dark', label: 'Oscuro', icon: 'moon' }]} /></Field>
         </Group>
         <MarcadoPropio state={state} />
-        {!isAdmin && (
-          <Group id="seccion" icon="map" title="Sección de trabajo" desc="Ves y registrás solo los lotes de esta sección.">
-            <div className="set-row">
-              <span className="est-sig mono">{estActual?.sigla || '—'}</span>
-              <div className="grow"><b>{estActual?.nombre || 'Todas'}</b>{estActual && <span className="muted small">{estActual.n} lotes</span>}</div>
-              {onChangeEst && <Button icon="map" onClick={onChangeEst}>Cambiar sección</Button>}
-            </div>
-          </Group>
-        )}
+        {/* el supervisor trabaja con toda la estancia: la sección se detecta sola al registrar */}
         {isAdmin && onGo && (
           <div className="set-links only-mobile">
             <button type="button" className="set-link" onClick={() => onGo('usuarios')}><Icon name="users" size={18} /><span><b>Usuarios</b><small>Altas, roles y contactos</small></span><Icon name="chev" size={16} className="set-link-go" /></button>

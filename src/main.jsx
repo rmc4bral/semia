@@ -433,8 +433,9 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     const raw = pt.map(r2), b = toBorder(raw, loc.lot);
     return { ...extra, lote: loc.lot.num, lot: loc.lot.id, rawMap: raw, map: b.map, map2: null, t: b.t, ang: b.ang, latlng: llOf(b.map), latlng2: null, largo: null, gps2: null, fuera: !loc.inside };
   }
-  // Lotes donde se pueden registrar silobolsas (los de la sección en uso)
-  const capLots = useMemo(() => lots.filter(l => isSiloLot(l) && inEst(l)), [lots, inEst]);
+  // Lotes donde se pueden registrar silobolsas: toda la estancia (la sección y el lote se detectan por la ubicación)
+  const capLots = useMemo(() => lots.filter(isSiloLot), [lots]);
+  const secDe = useMemo(() => { const m = Object.fromEntries(estList.map(e => [e.id, e.nombre])); return l => (l?.kml && m[l.kml]) || ''; }, [estList]);
   const gpsOk = geo && 'geolocation' in navigator && gpsErr !== 'Permiso de ubicación denegado' && gpsOn;
   // datos de navegación para el mapa (y separación con las bolsas vecinas al marcar)
   const here = fix ? [fix.lat, fix.lng] : null;
@@ -713,7 +714,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
                   <div className="lot-bar silo-bar"><div className="lot-bar-main"><b className="mono">{s.id}</b><span className="muted">{s.kg != null && s.kg !== '' ? `${fmtNum(s.kg)} kg` : 'kg sin cargar'}{s.grano ? ` · ${s.grano}` : ''} · lote {s.lote}{s.largo ? ` · ${fmtNum(s.largo)} m` : ''}</span></div>
                     {isAdmin && <Button size="sm" variant="ghost" icon="move" onClick={() => startMove(s.id)}>Mover</Button>}{gpsOk && <Button size="sm" icon="navi" onClick={() => startNav(s.id)}>Ir</Button>}<Button size="sm" variant="primary" onClick={() => showCard(s.id)}>Ficha</Button></div>) : null; })()}
                 {lot && !cap && !moving && !pick && !shape && !mapEdit && !selSilo && <div className="only-mobile"><LotPanel lot={lot} state={liveAll} geo={geo} onEdit={isAdmin ? setLotEdit : null} onShape={isAdmin && geo ? startShape : null} compact /></div>}
-                {cap && <GpsCapture modo={marcadoDe(state)} near={navData && !navData.on ? navData.near : []} fix={fix} gpsErr={gpsErr} lots={capLots} geo={geo} lotId={cap.lot} noGps={!gpsOk}
+                {cap && <GpsCapture modo={marcadoDe(state)} near={navData && !navData.on ? navData.near : []} fix={fix} gpsErr={gpsErr} lots={capLots} secDe={secDe} geo={geo} lotId={cap.lot} noGps={!gpsOk}
                   onLot={id => { setCap(c => (c ? { ...c, lot: id, a: null } : c)); setSelLot(id); }}
                   onPickMap={id => { const form = cap.form || {}; setCap(null); setPick({ purpose: 'new', form, lot: id }); }}
                   onCancel={() => setCap(null)} onDone={finishCap} onProgress={p => setCap(c => (c ? { ...c, a: p.a } : c))} />}
@@ -823,14 +824,13 @@ function App() {
   // Supervisor: login → sección → ubicación (obligatoria) → registro
   const sup = boot.me.rol !== 'admin';
   const ests = estancias(boot.state);
-  const supId = !sup ? null : ests.length === 1 ? ests[0].id : ests.some(e => e.id === supEst) ? supEst : null;
-  if (sup && ests.length > 1 && !supId) return <EstanciaGate state={boot.state} me={boot.me} onLogout={logout} onPick={id => { try { sessionStorage.setItem('semia.estSup', id); } catch { /* */ } setSupEst(id); go('/dashboard/inicio', true); }} />;
+  // todos trabajan con la estancia completa: al registrar, la app detecta por la ubicación la sección y el lote
+  const supId = null;
   if (!geoGate) return <div className="splash"><Logo size={56} /></div>;
   const changeEst = ests.length > 1 ? () => { try { sessionStorage.removeItem('semia.estSup'); } catch { /* */ } setSupEst(null); } : null;
-  if (geoGate === 'ask' || (sup && geoGate !== 'ok' && geoGate !== 'nogps')) return <GeoGate required={sup} est={supId ? ests.find(e => e.id === supId)?.nombre : ''} onBack={changeEst} onDone={ok => setGeoGate(ok ? 'ok' : sup ? 'nogps' : 'off')} />;
+  if (geoGate === 'ask' || (sup && geoGate !== 'ok' && geoGate !== 'nogps')) return <GeoGate required={sup} est="" onBack={null} onDone={ok => setGeoGate(ok ? 'ok' : sup ? 'nogps' : 'off')} />;
   return <Shell key={supId || 'admin'} store={store} me={boot.me} state={boot.state} theme={theme} setTheme={setTheme} gpsOn={geoGate === 'ok'}
-    supEst={supId} onChangeEst={sup ? changeEst : null}
-    onSetEst={sup && ests.length > 1 ? id => { try { sessionStorage.setItem('semia.estSup', id); } catch { /* */ } setSupEst(id); } : null}
+    supEst={supId} onChangeEst={null} onSetEst={null}
     setState={st => setBoot(b => ({ ...b, state: normalizeState(st) }))}
     onMe={m => setBoot(b => ({ ...b, me: m }))}
     onLogout={logout} />;

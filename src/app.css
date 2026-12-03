@@ -1898,3 +1898,10 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 /* puntos de color con la inicial de la variedad (negrita) */
 .sat-dot span { font-size: calc(var(--dot, 15px) * .62); }
 .sat-dot.is-2 span { font-size: calc(var(--dot, 15px) * .52); }
+/* registro: lotes de toda la estancia agrupados por sección; la sección detectada se ve junto al lote */
+.cap-lots-sec { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.cap-sec-sub { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.cap-where { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
+.cap-where b { color: var(--text); font-weight: 600; }
+.cap-where .ic { color: var(--accent-fg); }

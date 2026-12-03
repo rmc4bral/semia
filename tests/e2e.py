@@ -222,7 +222,9 @@ with sync_playwright() as p:
         # la foto de la ficha va en miniatura y se puede ver completa
         page.click('.silo-bar button:has-text("Ficha")'); page.wait_for_selector('.modal .photo-thumb img')
         page.click('.modal .photo-thumb'); page.wait_for_selector('.photo-full img')
-        fit = page.evaluate("() => { const i = document.querySelector('.photo-full img'); return [getComputedStyle(i).objectFit, i.naturalWidth > 0, i.getBoundingClientRect().width <= innerWidth] }")
+        # con una foto grande y vertical (como la de un celular) tiene que entrar entera en la pantalla
+        page.evaluate("() => new Promise(ok => { const c = document.createElement('canvas'); c.width = 1200; c.height = 2600; const x = c.getContext('2d'); x.fillStyle = '#4C8C1E'; x.fillRect(0, 0, 1200, 2600); const i = document.querySelector('.photo-full img'); i.onload = ok; i.src = c.toDataURL('image/jpeg', .6); })")
+        fit = page.evaluate("() => { const i = document.querySelector('.photo-full img'), r = i.getBoundingClientRect(); return [getComputedStyle(i).objectFit, i.naturalWidth > 0, r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < 0.02] }")
         page.keyboard.press('Escape'); page.wait_for_timeout(200)
         check(fit == ['contain', True, True] and page.locator('.photo-full').count() == 0 and page.locator('.modal .silo-id').count() == 1, f'{tag}: foto completa sin recortes; Esc la cierra y deja la ficha abierta {fit}')
         page.click('.modal-foot button:has-text("Cerrar")') if page.locator('.modal-foot button:has-text("Cerrar")').count() else page.keyboard.press('Escape')

@@ -2546,3 +2546,6 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 .sat-dot.is-2 span { font-size: calc(var(--dot, 15px) * .48); }
 .sat-dot.is-sel span { width: calc(var(--dot, 15px) + 4px); height: calc(var(--dot, 15px) + 4px); font-size: calc(var(--dot, 15px) * .64); }
 .sat-dot.is-sel.is-2 span { font-size: calc(var(--dot, 15px) * .54); }
+/* vista completa de la foto: tamaño contra la pantalla real (el % de alto no aplica dentro de la grilla y la foto se cortaba) */
+.photo-full { padding: 0; }
+.photo-full img { width: auto; height: auto; max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); object-fit: contain; }

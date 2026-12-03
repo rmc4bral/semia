@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fmtKg } from './ui.jsx';
 import { WarpLayer } from './maplayers.js';
-import { varColor, varIcon } from './colors.js';
+import { varColor, varIcon, varInicial } from './colors.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
 function updClip(m, pane, polys) {
@@ -17,6 +17,9 @@ function updClip(m, pane, polys) {
 
 const fmtD = d => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// letra blanca sobre colores oscuros y verde bosque sobre colores claros (siempre legible)
+const tinta = hex => { const n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#0F2416' : '#fff'; };
 
 // Encuadre inicial: el grupo de campos más grande (lotes a menos de ~8 km entre sí).
 // Los campos que están en otros lugares no achican todo el mapa: se ven eligiendo su sección.
@@ -148,9 +151,11 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const tip = `<span class="tip-h"><b>${esc(s.id)}</b><i class="tip-var" style="color:${vc}" title="${esc(s.grano || 'Sin variedad')}">${varIcon(s.grano, 15)}</i></span><span class="tip-kg">${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}</span>`;
       // cada silobolsa es un punto blanco (en un lote hay 10 a 15: las líneas se solapaban)
       const at = b ? L.latLng((L.latLng(a).lat + L.latLng(b).lat) / 2, (L.latLng(a).lng + L.latLng(b).lng) / 2) : a;
-      // punto con el color de la variedad, sin borde; el tamaño acompaña el zoom (la seleccionada se agranda y lleva un aro blanco)
+      // punto con el color de la variedad y su inicial, sin borde;
+      const ini = varInicial(s.grano, data);
+      // el tamaño acompaña el zoom (la seleccionada se agranda y lleva un aro blanco)
       const mk = L.marker(at, { riseOnHover: true, zIndexOffset: sel ? 1000 : 0, keyboard: false, title: s.grano || 'Sin variedad',
-        icon: L.divIcon({ className: `sat-dot ${sel ? 'is-sel' : ''}`, iconSize: [22, 22], iconAnchor: [11, 11], html: `<span style="background:${vc}"></span>` }) });
+        icon: L.divIcon({ className: `sat-dot ${sel ? 'is-sel' : ''} ${ini.length > 1 ? 'is-2' : ''}`, iconSize: [22, 22], iconAnchor: [11, 11], html: `<span style="background:${vc};color:${tinta(vc)}">${esc(ini)}</span>` }) });
       mk.on('click', pick);
       mk.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'sat-tip', permanent: sel });
       g.addLayer(mk);

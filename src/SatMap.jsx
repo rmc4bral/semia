@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fmtKg } from './ui.jsx';
 import { WarpLayer } from './maplayers.js';
-import { varColor, varIcon } from './colors.js';
+import { varColor, varIcon, varInicial } from './colors.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
 function updClip(m, pane, polys) {
@@ -145,13 +145,12 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const tip = `<span class="tip-h"><b>${esc(s.id)}</b><i class="tip-var" style="color:${vc}" title="${esc(s.grano || 'Sin variedad')}">${varIcon(s.grano, 15)}</i></span><span class="tip-kg">${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}</span>`;
       // cada silobolsa es un punto blanco (en un lote hay 10 a 15: las líneas se solapaban)
       const at = b ? L.latLng((L.latLng(a).lat + L.latLng(b).lat) / 2, (L.latLng(a).lng + L.latLng(b).lng) / 2) : a;
-      g.addLayer(L.circleMarker(at, { className: 'sat-dot-hit', radius: 12, stroke: false, fillOpacity: 0 }).on('click', pick));
-      // círculo vectorial (más liviano que un marcador HTML por bolsa)
-      // color de la variedad, sin borde; la seleccionada lleva un aro blanco
-      const mk = L.circleMarker(at, { className: `sat-dot ${sel ? 'is-sel' : ''}`, radius: sel ? 5.5 : 4.5, stroke: true, weight: sel ? 2.2 : 1.2, opacity: sel ? 1 : 0.9, color: '#fff', fillColor: vc, fillOpacity: 1 }); // aro blanco fino: los tonos oscuros (soja, trigo) se distinguen sobre el satélite
-      if (sel) mk.on('add', () => mk.bringToFront());
+      // paleta F: círculo blanco con la inicial de la variedad (la seleccionada lleva el aro verde de la marca)
+      const ini = varInicial(s.grano, data);
+      const mk = L.marker(at, { riseOnHover: true, zIndexOffset: sel ? 1000 : 0, keyboard: false,
+        icon: L.divIcon({ className: `sat-dot ${sel ? 'is-sel' : ''} ${ini.length > 1 ? 'is-2' : ''}`, iconSize: [22, 22], iconAnchor: [11, 11], html: `<span>${esc(ini)}</span>` }) });
       mk.on('click', pick);
-      mk.bindTooltip(tip, { direction: 'top', offset: [0, -6], className: 'sat-tip', permanent: sel });
+      mk.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'sat-tip', permanent: sel });
       g.addLayer(mk);
     });
     // bolsa en movimiento: manija central arrastrable (traslada la bolsa completa)

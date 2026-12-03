@@ -29,3 +29,23 @@ export function varIcon(grano, size = 16) {
   const d = ICONOS[k] || ICONOS.semilla;
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 }
+
+// Marcadores del mapa · paleta «Monocromo» (F, elegida por el usuario): todas las bolsas son un círculo blanco
+// y la variedad se distingue por su inicial. Si dos variedades empiezan igual, la segunda suma una letra (Soja S, Sorgo Sr).
+const INICIALES = { soja: 'S', 'maíz': 'M', maiz: 'M', trigo: 'T', girasol: 'G', sorgo: 'Sr', cebada: 'C' };
+export function varInicial(grano, state) {
+  if (!grano || grano === 'Sin grano') return '·';
+  const k = String(grano).trim().toLowerCase();
+  if (INICIALES[k]) return INICIALES[k];
+  const usadas = new Set(Object.values(INICIALES));
+  const lista = [...(Array.isArray(state?.variedades) ? state.variedades : []), ...((state?.silos || []).map(s => s.grano).filter(Boolean))]
+    .map(v => String(v).trim()).filter((v, i, a) => !INICIALES[v.toLowerCase()] && a.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i);
+  for (const v of lista) {
+    const w = v.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '');
+    let ini = (w[0] || '?').toUpperCase();
+    for (let j = 1; usadas.has(ini) && j < w.length; j++) ini = w[0].toUpperCase() + w[j].toLowerCase();
+    usadas.add(ini);
+    if (v.toLowerCase() === k) return ini;
+  }
+  return (String(grano).trim()[0] || '?').toUpperCase();
+}

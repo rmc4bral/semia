@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { guardarArchivo } from './native.js';
 import { Field, Select, Icon, Button, Modal, useToast, DateRange, campanias, dayOf, fmtDay, fmtNum } from './ui.jsx';
 import { statsWorkbook } from './exportStats.js';
 import { variedadesFiltro, PRIOS, prioOf, PrioTag } from './modals.jsx';
@@ -106,8 +107,7 @@ function ExcelModal({ state, me, filtros, resumen, onClose }) {
     try {
       const { blob, nombre, n } = statsWorkbook(state, { completa, ciclo, finalizadas: fin, filtros, me });
       if (!n) return toast('No hay silobolsas para esa selección', 'error');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      guardarArchivo(blob, nombre);
       toast(`Planilla descargada · ${n} silobolsa${n === 1 ? '' : 's'}`, 'ok'); onClose();
     } catch (e) { toast('No se pudo generar la planilla', 'error'); }
   };

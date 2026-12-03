@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { NATIVO, initNativo, guardarArchivo, permisoNativo, pedirPermisosNativos, notificar } from './native.js';
 import { createRoot } from 'react-dom/client';
 import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
 import { detectMode, createStore, resolvePhoto, gpsDiag } from './store.js';
@@ -93,6 +94,7 @@ function captureFix(ms = 7000) {
 /* ---------- Primer paso: permisos de la app (ubicación, notificaciones y cámara) ---------- */
 // estado de cada permiso: 'ok' · 'pend' · 'no' · 'na' (el dispositivo no lo tiene)
 async function permisoDe(name) {
+  if (NATIVO) return permisoNativo(name);
   if (name === 'notifications') { if (!('Notification' in window)) return 'na'; return Notification.permission === 'granted' ? 'ok' : Notification.permission === 'denied' ? 'no' : 'pend'; }
   if (name === 'camera' && !navigator.mediaDevices?.getUserMedia) return 'na';
   if (name === 'geolocation' && !('geolocation' in navigator)) return 'na';
@@ -109,6 +111,11 @@ function GeoGate({ onDone, required, onBack, est }) {
   const leer = async () => setPerm({ geolocation: await permisoDe('geolocation'), notifications: await permisoDe('notifications'), camera: await permisoDe('camera') });
   useEffect(() => { leer(); }, []); // eslint-disable-line
   function pedir() {
+    if (NATIVO) { // app nativa: cuadros de permiso del sistema (ubicación, notificaciones y cámara)
+      setBusy(true);
+      pedirPermisosNativos().then(async g => { pref.set('perms', 'hecho'); await leer(); setBusy(false); if (g === 'no') { setSt('denied'); return; } pref.set('geo', 'ok'); onDone(true); });
+      return;
+    }
     if (!('geolocation' in navigator)) { setSt('nogps'); return; }
     setBusy(true);
     // los tres pedidos salen juntos con el mismo toque (el sistema los muestra uno tras otro)
@@ -176,6 +183,8 @@ function Bloqueado({ info, store, onOk }) { // eslint-disable-line no-unused-var
     document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
     return () => { on = false; clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake); };
   }, [store]);
+  // app nativa: aviso del sistema cuando vuelve a estar habilitada (aunque esté en segundo plano)
+  useEffect(() => { if (listo) notificar('Acopia ya está disponible', 'El administrador volvió a habilitar la app en este teléfono.'); }, [listo]);
   async function ahora() { setBusy(true); try { if (store && store.mode !== 'local') await store.rev(); setListo(true); } catch (e) { if (e.status === 401) setListo(true); } setBusy(false); }
   async function abrir() {
     try { if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch { /* */ }
@@ -562,12 +571,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  function download(text, name, type) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type }));
-    a.download = name; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  }
+  function download(text, name, type) { guardarArchivo(new Blob([text], { type }), name).catch(e => toast(e.message, 'error')); }
   const today = () => new Date().toISOString().slice(0, 10);
   function exportCsv() {
     const head = ['ID', 'Lote', 'Kg', 'Humedad_%', 'Prioridad_salida', 'Estado', 'Inicio_extraccion', 'Finalizacion', 'Obs_despacho', 'Grano', 'Observacion', 'Latitud', 'Longitud', 'Latitud_fin', 'Longitud_fin', 'Largo_m', 'Precision_m', 'Origen', 'Registrado_por', 'Fecha'];
@@ -765,6 +769,7 @@ function App() {
   useEffect(() => {
     (async () => {
       try {
+        if (NATIVO) { if (await permisoNativo('geolocation') === 'ok' && !(pref.get('perms', '') !== 'hecho' && await permisosPendientes())) return setGeoGate('ok'); return setGeoGate('ask'); }
         const p = await navigator.permissions?.query({ name: 'geolocation' });
         // en celulares, tablets y la app instalada: la primera vez se piden juntos ubicación, notificaciones y cámara
         const tactil = matchMedia('(pointer: coarse)').matches;
@@ -836,5 +841,6 @@ function App() {
     onLogout={logout} />;
 }
 
-createRoot(document.getElementById('root')).render(<ToastProvider><App /><UpdateButton /></ToastProvider>);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+// en la app nativa primero se conectan el GPS del sistema, el botón «atrás» y los datos del equipo
+initNativo().catch(() => {}).finally(() => createRoot(document.getElementById('root')).render(<ToastProvider><App /><UpdateButton /></ToastProvider>));
+if (!NATIVO && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});

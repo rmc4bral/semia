@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { guardarArchivo } from './native.js';
 import { Button, Field, TextInput, Select, Segmented, Icon, Modal, useToast, fmtKg, fmtNum, fmtDate, fmtDay, isoDay, parseNum } from './ui.jsx';
 import { NumField } from './keyboard.jsx';
 import { fmtFecha } from './maplayers.js';
@@ -610,8 +611,7 @@ export function SettingsScreen({ state, me, store, geo, gps, captureFix, theme, 
   async function run(fn, ok) { try { onState(await fn()); if (ok) toast(ok, 'ok'); return true; } catch (e) { toast(e.message, 'error'); return false; } }
 
   function download(name, text, type) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    guardarArchivo(new Blob([text], { type }), name).catch(e => toast(e.message, 'error'));
   }
   const exportJson = () => { const { users, ...rest } = state; download(`acopia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(rest, null, 1), 'application/json'); };
   async function importJson(e) {

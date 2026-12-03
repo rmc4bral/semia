@@ -1,4 +1,6 @@
 // acopia · capa de datos: servidor (api.php) o modo local (localStorage + IndexedDB)
+import { API_BASE, NATIVO } from './native.js';
+const CRED = NATIVO ? 'include' : 'same-origin';
 import seed from './seed.json';
 import { lotIdOf } from './geo.js';
 import { sha256 } from './sha256.js';
@@ -29,7 +31,12 @@ export async function resolvePhoto(ref) {
   if (!ref) return null;
   if (ref.startsWith('idb:')) { try { return (await idbGet(ref.slice(4))) || null; } catch { return null; } }
   // fotos y mapas del servidor: viven fuera de la web y se piden a la API (con sesión)
-  if (ref.startsWith('uploads/')) return `api.php?action=file&p=${encodeURIComponent(ref.slice(8))}`;
+  if (ref.startsWith('uploads/')) {
+    const url = `${API_BASE}api.php?action=file&p=${encodeURIComponent(ref.slice(8))}`;
+    if (!NATIVO) return url;
+    // en la app nativa la foto se baja con la sesión y se muestra desde la memoria del teléfono
+    try { const r = await fetch(url, { credentials: 'include', headers: devHeaders() }); if (!r.ok) return null; return URL.createObjectURL(await r.blob()); } catch { return null; }
+  }
   return ref;
 }
 
@@ -47,7 +54,7 @@ function deviceInfo() {
   // la app Android (Trusted Web Activity) abre la web con este referente la primera vez
   if (typeof document !== 'undefined' && /^android-app:\/\/app\.acopia/.test(document.referrer || '')) safeLS.set(LS_APK, '1');
   const standalone = typeof matchMedia !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
-  const kind = safeLS.get(LS_APK) === '1' ? 'apk' : standalone ? 'pwa' : 'web';
+  const kind = NATIVO || safeLS.get(LS_APK) === '1' ? 'apk' : standalone ? 'pwa' : 'web';
   return { id, kind, model: safeLS.get(LS_MODEL) || '' };
 }
 // modelo del teléfono (Chrome lo informa aparte; el texto del navegador ya no lo trae)
@@ -67,10 +74,10 @@ function blocked(j) { try { window.dispatchEvent(new CustomEvent('acopia:bloquea
 
 /* ---------- API ---------- */
 async function api(action, body) {
-  const opt = body === undefined ? { credentials: 'same-origin', headers: devHeaders() } : {
-    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...devHeaders() }, body: JSON.stringify(body),
+  const opt = body === undefined ? { credentials: CRED, headers: devHeaders() } : {
+    method: 'POST', credentials: CRED, headers: { 'Content-Type': 'application/json', ...devHeaders() }, body: JSON.stringify(body),
   };
-  const r = await fetch(`api.php?action=${action}`, { cache: 'no-store', ...opt });
+  const r = await fetch(`${API_BASE}api.php?action=${action}`, { cache: 'no-store', ...opt });
   let j; try { j = await r.json(); } catch { throw new Error('Respuesta inválida del servidor'); }
   if (r.status === 423 && j.bloqueado) blocked(j);
   if (!r.ok || j.ok === false) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.bloqueado = !!j.bloqueado; throw e; }
@@ -81,7 +88,7 @@ async function api(action, body) {
 function apiUpload(action, body, onProgress) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `api.php?action=${action}`); x.withCredentials = true;
+    x.open('POST', `${API_BASE}api.php?action=${action}`); x.withCredentials = true;
     x.setRequestHeader('Content-Type', 'application/json');
     Object.entries(devHeaders()).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
@@ -106,7 +113,7 @@ export async function detectMode() {
   if (location.protocol === 'file:') return 'local';
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 3500);
-    const r = await fetch('api.php?action=ping', { signal: ctl.signal, credentials: 'same-origin' });
+    const r = await fetch(`${API_BASE}api.php?action=ping`, { signal: ctl.signal, credentials: CRED });
     clearTimeout(tm);
     const j = await r.json();
     return j && j.ok && j.app === 'semia' ? 'server' : 'local';

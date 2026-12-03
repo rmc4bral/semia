@@ -1,13 +1,15 @@
 // acopia · aviso flotante «Nueva versión · Actualizar»
 import React, { useEffect, useState } from 'react';
 import { Icon } from './ui.jsx';
+import { NATIVO, SERVIDOR, abrirAfuera } from './native.js';
 
 const current = (() => {
   try { return new URL(document.querySelector('script[src*="script.js"]').src).searchParams.get('v'); } catch { return null; }
 })();
 
 async function remoteVersion() {
-  const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+  // la app nativa compara sus archivos con los publicados en acopia.app
+  const r = await fetch(`${NATIVO ? SERVIDOR : ''}version.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!r.ok) return null;
   return (await r.json()).v || null;
 }
@@ -26,6 +28,7 @@ export function UpdateButton() {
   }, []);
   if (!nueva) return null;
   async function actualizar() {
+    if (NATIVO) { abrirAfuera(`${SERVIDOR}descargas/acopia.apk?v=${nueva}`); return; } // la app nativa se actualiza instalando la APK nueva
     setBusy(true);
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
@@ -37,9 +40,9 @@ export function UpdateButton() {
   }
   return (
     <div className="upd" role="status" aria-live="polite">
-      <span className="upd-dot" /><span className="upd-txt">Nueva versión</span>
+      <span className="upd-dot" /><span className="upd-txt">{NATIVO ? 'Nueva versión de la app' : 'Nueva versión'}</span>
       <button type="button" className="upd-btn" onClick={actualizar} disabled={busy}>
-        <Icon name="rotr" size={16} />{busy ? 'Actualizando…' : 'Actualizar'}
+        <Icon name={NATIVO ? 'download' : 'rotr'} size={16} />{NATIVO ? 'Descargar' : busy ? 'Actualizando…' : 'Actualizar'}
       </button>
       <button type="button" className="upd-x" onClick={() => setNueva(null)} aria-label="Más tarde"><Icon name="close" size={16} /></button>
     </div>

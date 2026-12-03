@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { guardarArchivo, NATIVO } from './native.js';
 import { createPortal } from 'react-dom';
 import { Button, Field, Icon, Logo, Select, Segmented, TextInput, fmtNum, fmtDay, dayOf, isoDay, useToast } from './ui.jsx';
 import { loadInformeLib } from './maplayers.js';
@@ -308,9 +309,8 @@ export function PrintScreen({ state, me, geo, store, onState, secciones = [], fi
       if (compartir && navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file], title: titulo, text: `${titulo} · ${listaSec}` }); } catch (e) { if (e.name !== 'AbortError') throw e; }
       } else {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-        toast('PDF descargado', 'ok');
+        const r = await guardarArchivo(blob, nombre);
+        toast(r === 'guardado' ? 'PDF guardado en Documentos/Acopia' : 'PDF descargado', 'ok');
       }
     } catch (e) { toast(e.message || 'No se pudo generar el PDF', 'error'); }
     setPdf(null);

@@ -1,0 +1,13 @@
+{
+  "appId": "app.acopia",
+  "appName": "Acopia",
+  "webDir": "native-www",
+  "android": { "path": "android", "allowMixedContent": false, "captureInput": false, "webContentsDebuggingEnabled": false },
+  "server": { "androidScheme": "https", "hostname": "localhost", "allowNavigation": ["acopia.app"] },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "CapacitorCookies": { "enabled": true },
+    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": false, "backgroundColor": "#16301F", "showSpinner": false, "androidScaleType": "CENTER_INSIDE" },
+    "LocalNotifications": { "smallIcon": "ic_stat_acopia", "iconColor": "#7DC242" }
+  }
+}

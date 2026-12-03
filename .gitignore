@@ -7,3 +7,4 @@ public_html/backups/*
 !public_html/backups/.htaccess
 *.log
 .DS_Store
+native-www/

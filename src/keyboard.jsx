@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { Icon, fmtNum } from './ui.jsx';
 
 const coarse = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-const buzz = () => { try { navigator.vibrate?.(6); } catch { /* */ } };
+import { NATIVO, vibrar } from './native.js';
+const buzz = () => { if (NATIVO) return vibrar(); try { navigator.vibrate?.(6); } catch { /* */ } };
 
 // Mientras hay un teclado abierto, el contenido sube para no quedar tapado.
 // En el navegador del celular la barra de direcciones aparece y desaparece al desplazar la página; con el teclado

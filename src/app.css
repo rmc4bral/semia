@@ -1905,3 +1905,4 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 .cap-where { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
 .cap-where b { color: var(--text); font-weight: 600; }
 .cap-where .ic { color: var(--accent-fg); }
+.is-nativo .pr-print-btn { display: none !important; }

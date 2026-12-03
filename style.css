@@ -669,6 +669,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
    grandes en peso liviano.
    ========================================================== */
 @font-face { font-family: 'Jost acopia'; font-weight: 600; font-display: swap; src: url('fonts/jost-600.woff2') format('woff2'); }
+@font-face { font-family: 'Acopia Letra'; font-weight: 800; font-display: swap; src: url('fonts/manrope-800.woff2') format('woff2'); }
 
 :root {
   --r: 6px;       /* todo: apenas redondeado */
@@ -2549,3 +2550,8 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 /* vista completa de la foto: tamaño contra la pantalla real (el % de alto no aplica dentro de la grilla y la foto se cortaba) */
 .photo-full { padding: 0; }
 .photo-full img { width: auto; height: auto; max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); object-fit: contain; }
+/* letras de los marcadores en negrita (Manrope ExtraBold) */
+.sat-dot span { font-family: 'Acopia Letra', var(--font); font-weight: 800; font-size: calc(var(--dot, 15px) * .62); letter-spacing: -0.03em; color: #0F2416; }
+.sat-dot.is-2 span { font-size: calc(var(--dot, 15px) * .52); }
+.sat-dot.is-sel span { font-size: calc(var(--dot, 15px) * .68); }
+.sat-dot.is-sel.is-2 span { font-size: calc(var(--dot, 15px) * .58); }

@@ -59,6 +59,9 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
     m.on('zoomend viewreset', upd);
     m.on('zoomstart', () => { colorPane.style.opacity = '0'; });
     m.on('zoomend', () => { colorPane.style.opacity = ''; });
+    // tamaño de los círculos de las bolsas según el zoom: chicos en la vista general, siempre visibles al acercar
+    const dots = () => { const z = m.getZoom(), d = Math.max(10, Math.min(20, Math.round(11 + (z - 12) * 2))); m.getContainer().style.setProperty('--dot', `${d}px`); };
+    m.on('zoomend', dots); dots();
     layers.current = { cap: L.layerGroup().addTo(m), lots: L.layerGroup().addTo(m), silos: L.layerGroup().addTo(m), gps: L.layerGroup().addTo(m), nav: L.layerGroup().addTo(m), edit: L.layerGroup().addTo(m), maps: L.layerGroup().addTo(m), mapEdit: L.layerGroup().addTo(m) };
     // si el usuario mueve el mapa a mano, la navegación deja de seguirlo (hasta tocar «Centrar»)
     m.on('dragstart', () => cb.current.onUserPan?.());

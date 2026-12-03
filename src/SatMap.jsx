@@ -5,8 +5,11 @@ import { WarpLayer } from './maplayers.js';
 import { varColor, varIcon, varInicial } from './colors.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
+// Equipos con poca memoria (4 GB o menos, o 2 núcleos): el satélite se dibuja una sola vez, sin filtros ni recortes.
+// Fuera de los lotes no se ve en gris, pero el mapa se mueve fluido y gasta mucho menos memoria.
+export const LIVIANO = (() => { try { return (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || localStorage.getItem('acopia.liviano') === '1'; } catch { return false; } })();
 function updClip(m, pane, polys) {
-  if (!m || !pane) return;
+  if (!m || !pane || LIVIANO) return;
   m.getContainer().classList.toggle('has-lots', polys.length > 0);
   if (!polys.length) { pane.style.clipPath = pane.style.webkitClipPath = ''; pane.style.display = 'none'; return; }
   let d = '';
@@ -42,13 +45,15 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
   const colorEl = useRef(null), lotLL = useRef([]);
 
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, attributionControl: true, center: [-36.5, -60.5], zoom: 6, zoomSnap: 0.25, zoomDelta: 0.5 });
+    const m = L.map(el.current, { zoomControl: false, attributionControl: true, center: [-36.5, -60.5], zoom: 6, zoomSnap: LIVIANO ? 0.5 : 0.25, zoomDelta: 0.5, fadeAnimation: !LIVIANO, markerZoomAnimation: !LIVIANO });
     const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-    L.tileLayer(SAT, { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics', className: 'sat-base' }).addTo(m);
+    const TOPC = LIVIANO ? { updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 } : {};
+    if (LIVIANO) el.current.classList.add('is-liviano');
+    L.tileLayer(SAT, { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics', className: 'sat-base', ...TOPC }).addTo(m);
     // Los lotes van a color: la misma imagen (ya en caché del navegador) recortada con la forma de los lotes;
     // el fondo queda en blanco y negro, oscuro y desenfocado (ver .has-lots .sat-base)
     const colorPane = m.createPane('semiaColor'); colorPane.style.zIndex = 250; colorPane.style.pointerEvents = 'none';
-    L.tileLayer(SAT, { maxZoom: 19, pane: 'semiaColor' }).addTo(m);
+    if (LIVIANO) colorPane.style.display = 'none'; else L.tileLayer(SAT, { maxZoom: 19, pane: 'semiaColor' }).addTo(m);
     colorEl.current = colorPane;
     const zc = L.control.zoom({ position: 'topright' }).addTo(m);
     // tercer botón: centrar (vuelve al encuadre original de la sección)

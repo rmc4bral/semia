@@ -1906,3 +1906,9 @@ html.kb-open, html.kb-open body { overflow: hidden; overscroll-behavior: none; }
 .cap-where b { color: var(--text); font-weight: 600; }
 .cap-where .ic { color: var(--accent-fg); }
 .is-nativo .pr-print-btn { display: none !important; }
+/* indicador del GPS: al tocarlo se reinicia y busca la ubicación de nuevo */
+button.gps-chip, button.cap-acc { font: inherit; cursor: pointer; border: 0; }
+.gps-re, .cap-acc-re { opacity: .55; margin-left: 2px; }
+button.gps-chip:active .gps-re, button.cap-acc:active .cap-acc-re { transform: rotate(-90deg); transition: transform .2s ease-out; }
+/* equipos con poca memoria: satélite sin filtros (una sola capa) */
+.is-liviano .sat-base, .is-liviano.has-lots .sat-base, :root[data-theme='light'] .is-liviano.has-lots .sat-base { filter: none !important; }

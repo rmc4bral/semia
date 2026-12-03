@@ -32,6 +32,9 @@ export function measurePoint(ms = 5000, onTick = () => {}, fallback = null) {
 const accClass = a => (a == null ? 'is-off' : a <= 5 ? 'is-good' : a <= 15 ? 'is-mid' : 'is-bad');
 
 // Distancia del punto vivo al contorno del lote elegido (las bolsas suelen ir sobre el contorno)
+// tocar el indicador del GPS lo reinicia (fuerza una ubicación nueva)
+export const reiniciarGps = () => { try { window.dispatchEvent(new Event('acopia:gps-reiniciar')); } catch { /* */ } };
+
 export function borderInfo(ll, lot, geo) {
   if (!ll || !lot || !geo) return null;
   const p = geo.toMap(ll.lat, ll.lng), sn = snapToBorder(p, lot.poly);
@@ -58,7 +61,12 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
   const sug = near[0]?.l.id || null;
   // si estás dentro de un lote (o pegado a su borde) la app lo elige sola; «cambiar» deja elegir a mano
   const [manual, setManual] = useState(false);
-  useEffect(() => { if (!lot && !manual && near[0] && near[0].d <= 25) onLot(near[0].l.id); }, [sug, near[0]?.d, manual, lot]); // eslint-disable-line
+  // mientras no empezaste a medir, el lote acompaña tu ubicación (si caminás hacia otro lote, cambia solo)
+  useEffect(() => {
+    if (manual || a || busy || !near[0]) return;
+    const n0 = near[0], tol = Math.max(25, (live?.acc || 0) * 1.5);
+    if (n0.d <= tol && n0.l.id !== lotId) onLot(n0.l.id);
+  }, [sug, near[0]?.d, manual, a, busy, live?.acc]); // eslint-disable-line
   const nearIds = new Set(near.map(n => n.l.id));
   const bi = step > 0 ? borderInfo(live, lot, geo) : null;
   const fmtD = d => (d === 0 ? 'Estás adentro' : d < 1000 ? `a ${fmtNum(d)} m` : `a ${fmtNum(d / 1000, 1)} km`);
@@ -79,7 +87,7 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
       <div className="cap-sheet" role="dialog" aria-label="Elegir lote de la silobolsa">
         <div className="cap-top">
           <span className="cap-step">{noGps || rapido ? 'Paso 1 de 2' : 'Paso 1 de 3'}</span>
-          {!noGps && <span className={`cap-acc ${accClass(live?.acc)}`}><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}</span>}
+          {!noGps && <button type="button" className={`cap-acc ${accClass(live?.acc)}`} onClick={reiniciarGps} title="Reiniciar el GPS" aria-label="Reiniciar el GPS"><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}<Icon name="rotr" size={13} className="cap-acc-re" /></button>}
         </div>
         <h2 className="cap-title">¿En qué lote está la bolsa?</h2>
         {near.length > 0 && <>
@@ -119,7 +127,7 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
       <div className="cap-top">
         <span className="cap-step">{noGps || rapido ? 'Paso 2 de 2' : `Paso ${step + 1} de 3`}</span>
         <button type="button" className="cap-lot-chip" onClick={() => { setA(null); setManual(true); onLot(null); }} disabled={!!busy} aria-label={`Lote ${lot.num}, cambiar`}>Lote <b>{lot.num}</b><span>cambiar</span></button>
-        {!noGps && <span className={`cap-acc ${accClass(live?.acc)}`}><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}</span>}
+        {!noGps && <button type="button" className={`cap-acc ${accClass(live?.acc)}`} onClick={reiniciarGps} title="Reiniciar el GPS" aria-label="Reiniciar el GPS"><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}<Icon name="rotr" size={13} className="cap-acc-re" /></button>}
       </div>
       <p className="cap-where"><Icon name="pin" size={14} />{secDe(lot) ? <><b>{secDe(lot)}</b> · </> : null}Lote {lot.num}{manual ? '' : ' · detectado por tu ubicación'}</p>
       {noGps ? <>
@@ -139,7 +147,11 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
             <span>desde la cabecera · A ±{fmtNum(a.acc)} m</span>
           </div>
         )}
-        {bi && <p className={`cap-border ${!bi.inside && bi.m > 40 ? 'is-far' : ''}`}><Icon name="lots" size={14} />{!bi.inside && bi.m > 40 ? `Estás a ${fmtNum(bi.m)} m afuera del lote ${lot.num}: revisá el lote elegido` : `A ${fmtNum(bi.m)} m del contorno del lote ${lot.num}`}</p>}
+        {bi && (() => {
+          // con señal débil el punto puede «saltar»: solo se avisa si la distancia supera claramente el margen de error
+          const lejos = !bi.inside && bi.m > Math.max(40, (live?.acc || 0) * 2);
+          return <p className={`cap-border ${lejos ? 'is-far' : ''}`}><Icon name="lots" size={14} />{lejos ? `Estás a ${fmtNum(bi.m)} m afuera del lote ${lot.num}: revisá el lote elegido` : !bi.inside && bi.m > 40 ? `A unos ${fmtNum(bi.m)} m del lote ${lot.num} (la señal tiene ±${fmtNum(live?.acc || 0)} m)` : `A ${fmtNum(bi.m)} m del contorno del lote ${lot.num}`}</p>;
+        })()}
         {vecinas.length > 0 && <p className="cap-border"><Icon name="silo" size={14} />Bolsa vecina: <b className="mono">{vecinas[0].id}</b>&nbsp;a {vecinas[0].d < 1000 ? `${fmtNum(vecinas[0].d)} m` : `${fmtNum(vecinas[0].d / 1000, 1)} km`}{vecinas[1] ? ` · ${vecinas[1].id} a ${fmtNum(vecinas[1].d)} m` : ''}</p>}
         {live && live.acc > 15 && !busy && <p className="cap-warn"><Icon name="alert" size={14} />Señal débil: esperá unos segundos al aire libre para mejorar la precisión.</p>}
         {err && <div className="form-err"><Icon name="alert" size={16} />{err}</div>}

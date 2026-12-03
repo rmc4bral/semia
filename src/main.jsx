@@ -7,7 +7,7 @@ import { fmtFecha, parseFecha, readMapFile, defaultCorners } from './maplayers.j
 import { Clima } from './clima.jsx';
 import { buildGeo, locateLot, controlPoints, metersBetween, pointInPoly, snapToBorder, isSiloLot, normalizeState, siloLot, lotName } from './geo.js';
 import { exportKml, estancias, estanciaFilter } from './kml.js';
-import { GpsCapture } from './capture.jsx';
+import { reiniciarGps, GpsCapture } from './capture.jsx';
 import { UpdateButton } from './update.jsx';
 import { cloneGeom, moveVertex, insertVertex, removeVertex, restoreLot, buildShapeChange, isLocked } from './shapes.js';
 import SatMap from './SatMap.jsx';
@@ -41,12 +41,16 @@ function useGps(enabled) {
     // En Android (navegador y app instalada) el seguimiento del GPS a veces se corta: al volver de segundo plano,
     // tras un error o cuando el teléfono suspende el GPS. Por eso se vuelve a pedir solo cuando deja de llegar señal,
     // y si la señal precisa no aparece se acepta también la ubicación aproximada (red/Wi-Fi) mientras tanto.
-    let id = null, last = Date.now(), fallos = 0, alta = true, dead = false;
+    let id = null, last = Date.now(), fallos = 0, alta = true, dead = false, mostrado = null;
     const ok = p => {
       const f = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: Date.now(), heading: Number.isFinite(p.coords.heading) ? p.coords.heading : null, speed: Number.isFinite(p.coords.speed) ? p.coords.speed : null };
       last = f.ts; fallos = 0;
       if (!alta && f.acc <= 30) { alta = true; arrancar(); } // volvió la señal precisa
-      lastLiveFix = f; setFix(f); setErr(null); gpsDiag('ok', f.acc);
+      lastLiveFix = f; gpsDiag('ok', f.acc);
+      // menos trabajo para equipos lentos: la pantalla se actualiza si te moviste ≥ 1 m, cambió la precisión o pasaron 3 s
+      const pv = mostrado;
+      if (!pv || Date.now() - pv.ts > 3000 || Math.abs(pv.acc - f.acc) >= 2 || Math.abs(pv.lat - f.lat) > 0.00001 || Math.abs(pv.lng - f.lng) > 0.00001) { mostrado = f; setFix(f); }
+      setErr(null);
     };
     const mal = e => {
       if (e.code === 1) { setErr('Permiso de ubicación denegado'); gpsDiag('denegado'); return; }
@@ -63,8 +67,10 @@ function useGps(enabled) {
     // vigía: si pasan 15 s sin lecturas, se reinicia el seguimiento
     const vigia = setInterval(() => { if (!document.hidden && Date.now() - last > 15000) { last = Date.now(); arrancar(); } tick(n => n + 1); }, 5000);
     const vis = () => { if (!document.hidden) { last = Date.now(); alta = true; arrancar(); } };
-    document.addEventListener('visibilitychange', vis); window.addEventListener('focus', vis);
-    return () => { dead = true; clearInterval(vigia); document.removeEventListener('visibilitychange', vis); window.removeEventListener('focus', vis); if (id != null) navigator.geolocation.clearWatch(id); };
+    // botón «reiniciar GPS»: descarta la lectura actual y pide una ubicación nueva de cero
+    const reiniciar = () => { mostrado = null; lastLiveFix = null; setFix(null); setErr('Buscando señal GPS…'); last = Date.now(); fallos = 0; alta = true; arrancar(); };
+    document.addEventListener('visibilitychange', vis); window.addEventListener('focus', vis); window.addEventListener('acopia:gps-reiniciar', reiniciar);
+    return () => { dead = true; clearInterval(vigia); document.removeEventListener('visibilitychange', vis); window.removeEventListener('focus', vis); window.removeEventListener('acopia:gps-reiniciar', reiniciar); if (id != null) navigator.geolocation.clearWatch(id); };
   }, [enabled]);
   // una lectura de hace más de 30 s ya no se muestra como posición actual
   const vigente = fix && Date.now() - fix.ts < 30000 ? fix : null;
@@ -323,8 +329,10 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   const setMapOpacity = v => { setMapOpacityRaw(v); pref.set('mapOpacity', String(v)); };
   const [mapUrls, setMapUrls] = useState({});
   // sección (KML) a mostrar, compartida por Mapa, Lotes y Silos
-  const [estId, setEstIdRaw] = useState('all'); // vista general: todas las secciones
-  const setEstId = v => { setEstIdRaw(v); setSelLot(null); setSelSilo(null); };
+  // Al abrir se muestra la sección donde estás (o la última detectada), no el mapa general: dibuja muchos menos lotes
+  const [estId, setEstIdRaw] = useState(() => pref.get('secAuto', '') || 'all');
+  const eligioSec = useRef(false);
+  const setEstId = v => { eligioSec.current = true; setEstIdRaw(v); setSelLot(null); setSelSilo(null); };
   const [mapJob, setMapJob] = useState(null), [mapEditMeta, setMapEditMeta] = useState(null), [mapEdit, setMapEdit] = useState(null);
   const { fix, err: gpsErr } = useGps(gpsOn);
   // Navegación GPS (estilo Google Maps): destino, recorrido, rumbo y seguimiento de la cámara
@@ -345,6 +353,14 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   const startNav = dest => { setCap(null); setPick(null); setMoving(null); setNav({ dest: dest || null, trail: fix ? [[fix.lat, fix.lng]] : [], heading: null, follow: true, t0: Date.now() }); setSelSilo(null); setTab('mapa'); };
   const geo = useMemo(() => buildGeo(state.georef), [state.georef]);
   const estList = useMemo(() => estancias(state), [state.georef, state.lots]); // eslint-disable-line
+  useEffect(() => {
+    if (eligioSec.current || !fix || !geo || estList.length < 2) return;
+    const p = geo.toMap(fix.lat, fix.lng), mpu = geo.metersPerUnit || 1;
+    let best = null;
+    for (const l of state.lots) { if (!l.kml || !l.poly?.length) continue; const d = pointInPoly(p, l.poly) ? 0 : snapToBorder(p, l.poly).dist * mpu; if (!best || d < best.d) best = { d, kml: l.kml }; if (d === 0) break; }
+    eligioSec.current = true; // se decide una sola vez por apertura
+    if (best && best.d < 5000 && best.kml !== estId) { setEstIdRaw(best.kml); pref.set('secAuto', best.kml); }
+  }, [!!fix, geo, estList.length]); // eslint-disable-line
   const effEst = supEst && estList.some(e => e.id === supEst) ? supEst : estList.some(e => e.id === estId) ? estId : 'all';
   const estFilterOpts = !supEst && estList.length > 1; // el supervisor trabaja en una sola sección
   const inEst = useMemo(() => estanciaFilter(state, effEst), [state.georef, effEst]); // eslint-disable-line
@@ -638,7 +654,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
         <div className="brand"><Logo size={32} /><div className="brand-txt"><b>Acopia</b><span>{effEst !== 'all' ? estList.find(e => e.id === effEst)?.nombre : state.estancia.nombre}</span></div></div>
         <div className="top-act">
           {climaAt && <Clima lat={climaAt[0]} lng={climaAt[1]} />}
-          <span className={`gps-chip ${fix && !gpsErr ? (fix.acc <= 5 ? 'is-good' : fix.acc <= 15 ? 'is-mid' : 'is-bad') : 'is-off'}`} title={gpsLabel}><Icon name="gps" size={15} /><span>{gpsLabel}</span></span>
+          <button type="button" className={`gps-chip ${fix && !gpsErr ? (fix.acc <= 5 ? 'is-good' : fix.acc <= 15 ? 'is-mid' : 'is-bad') : 'is-off'}`} title={`${gpsLabel} · tocá para reiniciar el GPS`} aria-label={`${gpsLabel}. Reiniciar el GPS`} onClick={() => { reiniciarGps(); toast('Reiniciando el GPS: buscando tu ubicación de nuevo…', 'info', 3000); }}><Icon name="gps" size={15} /><span>{gpsLabel}</span><Icon name="rotr" size={13} className="gps-re" /></button>
           <button type="button" className="round-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Cambiar tema"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
           {<button type="button" className={`round-btn avatar-btn ${['perfil', 'usuarios', 'ajustes', 'mapas'].includes(tab) ? 'is-on' : ''}`} onClick={() => goTab('perfil')} aria-label="Perfil" title={`${me.nombre} · Perfil`}>{(me.nombre || me.user).slice(0, 1).toUpperCase()}</button>}
         </div>

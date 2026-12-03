@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fmtKg } from './ui.jsx';
 import { WarpLayer } from './maplayers.js';
-import { varColor, varIcon, varInicial } from './colors.js';
+import { varColor, varIcon } from './colors.js';
 
 // Recorta la capa a color con la forma de los lotes (coordenadas de capa: no cambian al desplazar el mapa)
 function updClip(m, pane, polys) {
@@ -148,10 +148,9 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
       const tip = `<span class="tip-h"><b>${esc(s.id)}</b><i class="tip-var" style="color:${vc}" title="${esc(s.grano || 'Sin variedad')}">${varIcon(s.grano, 15)}</i></span><span class="tip-kg">${fmtKg(s.kg)} kg${s.largo ? ` · ${Math.round(s.largo)} m` : ''}</span>`;
       // cada silobolsa es un punto blanco (en un lote hay 10 a 15: las líneas se solapaban)
       const at = b ? L.latLng((L.latLng(a).lat + L.latLng(b).lat) / 2, (L.latLng(a).lng + L.latLng(b).lng) / 2) : a;
-      // paleta F: círculo blanco con la inicial de la variedad (la seleccionada lleva el aro verde de la marca)
-      const ini = varInicial(s.grano, data);
-      const mk = L.marker(at, { riseOnHover: true, zIndexOffset: sel ? 1000 : 0, keyboard: false,
-        icon: L.divIcon({ className: `sat-dot ${sel ? 'is-sel' : ''} ${ini.length > 1 ? 'is-2' : ''}`, iconSize: [22, 22], iconAnchor: [11, 11], html: `<span>${esc(ini)}</span>` }) });
+      // punto con el color de la variedad, sin borde; el tamaño acompaña el zoom (la seleccionada se agranda y lleva un aro blanco)
+      const mk = L.marker(at, { riseOnHover: true, zIndexOffset: sel ? 1000 : 0, keyboard: false, title: s.grano || 'Sin variedad',
+        icon: L.divIcon({ className: `sat-dot ${sel ? 'is-sel' : ''}`, iconSize: [22, 22], iconAnchor: [11, 11], html: `<span style="background:${vc}"></span>` }) });
       mk.on('click', pick);
       mk.bindTooltip(tip, { direction: 'top', offset: [0, -10], className: 'sat-tip', permanent: sel });
       g.addLayer(mk);

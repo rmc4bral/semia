@@ -217,7 +217,7 @@ with sync_playwright() as p:
         L16 = next(l for l in st['lots'] if l['num'] == 16)['poly']
         check(abs(s1['gps']['lat'] - (la + 0.001)) < 1e-6 and abs(s1['gps']['lng'] - lo) < 1e-6 and dborde(s1['map'], L16) < 0.05 and dborde(s1['map2'], L16) < 0.05, f'{tag}: cabecera y cola sobre el contorno del lote (GPS medido guardado aparte)')
         check(st['silos'][1].get('map2') is None and st['silos'][1]['t'] is not None and dborde(st['silos'][1]['map'], L16) < 0.05, f'{tag}: punto único sobre la línea del contorno ({dborde(st["silos"][1]["map"], L16):.2f})')
-        check(page.locator('.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0 and page.locator('.sat-dot span').first.inner_text().strip() in ('S', 'M', 'T', 'G', 'Sr', 'C'), f'{tag}: silos en satélite como círculos blancos con la inicial de la variedad')
+        check(page.locator('.sat-dot').count() == 2 and page.locator('path.sat-bag').count() == 0 and 'background' in (page.locator('.sat-dot span').first.get_attribute('style') or ''), f'{tag}: silos en satélite como puntos del color de su variedad')
         check('RB16002' in page.inner_text('.silo-bar') and '150.000' in page.inner_text('.silo-bar'), f'{tag}: la ficha rápida muestra ID y KG')
         # la foto de la ficha va en miniatura y se puede ver completa
         page.click('.silo-bar button:has-text("Ficha")'); page.wait_for_selector('.modal .photo-thumb img')

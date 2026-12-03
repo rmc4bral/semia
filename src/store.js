@@ -91,7 +91,7 @@ function apiUpload(action, body, onProgress) {
     x.open('POST', `${API_BASE}api.php?action=${action}`); x.withCredentials = true;
     x.setRequestHeader('Content-Type', 'application/json');
     Object.entries(devHeaders()).forEach(([k, v]) => x.setRequestHeader(k, v));
-    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    if (x.upload) x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
     x.onerror = () => rej(new Error('Sin conexión con el servidor. Revisá tu internet y reintentá.'));
     x.ontimeout = () => rej(new Error('El servidor tardó demasiado. Reintentá con una imagen más liviana.'));
     x.timeout = 300000;

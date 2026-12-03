@@ -139,6 +139,10 @@ R=$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)
 chk disp-lista "$R" '"id":"bbbbbbbbbbbbbbbb2222","primero":"[^"]*","bloqueado":false,"user":"peon","tipo":"apk"'
 chk disp-modelo "$R" '"modelo":"SM-A515F - Android 13"'
 chk disp-este "$R" '"este":"aaaaaaaaaaaaaaaa1111"'
+# app nativa: escribe desde https://localhost solo con sus encabezados propios; otro origen sigue bloqueado
+R=$(curl -s -b $A "${J[@]}" -H 'Origin: https://localhost' -H 'X-Acopia-Kind: apk' -H 'X-Acopia-Device: cccccccccccccccc3333' -d '{}' $B/api.php?action=saveConfig); if echo "$R" | grep -q 'Origen no permitido'; then fail=$((fail+1)); echo "FALLA: nativa-origen → $R"; else pass=$((pass+1)); fi
+chk nativa-sin-enc "$(curl -s -b $A "${J[@]}" -H 'Origin: https://localhost' -d '{}' $B/api.php?action=saveConfig)" 'Origen no permitido'
+chk otro-origen "$(curl -s -b $A "${J[@]}" -H 'Origin: https://malo.com' -H 'X-Acopia-Kind: apk' -H 'X-Acopia-Device: cccccccccccccccc3333' -d '{}' $B/api.php?action=saveConfig)" 'Origen no permitido'
 # diagnóstico del GPS informado por el dispositivo (se ve en Usuarios → Dispositivos)
 sleep 1; curl -s -o /dev/null -b $O "${DO[@]}" -H 'X-Acopia-Gps: sinsenal' $B/api.php?action=rev
 chk disp-gps "$(curl -s -b $A "${DA[@]}" $B/api.php?action=devices)" '"gps":"sinsenal"'

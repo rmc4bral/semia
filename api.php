@@ -204,7 +204,10 @@ function checkCsrf(): void {
   $ct = $_SERVER['CONTENT_TYPE'] ?? '';
   if (stripos($ct, 'application/json') !== 0) fail('Solicitud no válida', 400);
   $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-  if ($origin && parse_url($origin, PHP_URL_HOST) !== ($_SERVER['HTTP_HOST'] ? explode(':', $_SERVER['HTTP_HOST'])[0] : '')) fail('Origen no permitido', 403);
+  // la app nativa de Android corre desde https://localhost y siempre manda sus encabezados propios
+  // (un navegador no puede mandarlos a otro sitio sin permiso del servidor, que no lo da)
+  $nativa = $origin === 'https://localhost' && ($_SERVER['HTTP_X_ACOPIA_KIND'] ?? '') === 'apk' && !empty($_SERVER['HTTP_X_ACOPIA_DEVICE']);
+  if ($origin && !$nativa && parse_url($origin, PHP_URL_HOST) !== ($_SERVER['HTTP_HOST'] ? explode(':', $_SERVER['HTTP_HOST'])[0] : '')) fail('Origen no permitido', 403);
 }
 
 

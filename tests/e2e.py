@@ -838,7 +838,7 @@ with sync_playwright() as p:
     check(heads == ['Mis datos', 'Apariencia', 'Registro de silobolsas'] and page.locator('.set-link').count() == 3, f'local: perfil del administrador {heads}')
     page.click('.set-link:has-text("Ajustes")'); page.wait_for_selector('#sg-empresa')
     heads = page.locator('.set-group-head h3').all_inner_texts()
-    check(heads == ['Empresa', 'Variedades', 'Registro de silobolsas', 'Secciones', 'Lotes y ubicación', 'Datos'], f'local: ajustes ordenados {heads}')
+    check(heads == ['Empresa', 'Variedades', 'Registro de silobolsas', 'Secciones', 'Lotes y ubicación', 'Datos', 'Silobolsas de prueba'], f'local: ajustes ordenados {heads}')
     # variedades propias de la empresa: agregar, renombrar y quitar
     page.locator('.var-add input').fill('Soja DM 46i20'); page.keyboard.press('Enter'); page.wait_for_selector('.var-row:has-text("Soja DM 46i20")')
     check(page.locator('.var-row').count() == 7, f"variedades: agregar ({page.locator('.var-row').count()})")

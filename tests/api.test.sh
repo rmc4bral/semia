@@ -179,5 +179,14 @@ chk borrar "$(curl -s -b $A "${J[@]}" -d '{"id":"RB05001"}' $B/api.php?action=de
 chk mapa-borrar "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"$MID\"}" $B/api.php?action=deleteMap)" '"maps":\[\]'
 chk apk-link-cliente "$(curl -s -b $A "${DA[@]}" $B/api.php?action=apkLink)" '"version":"v[0-9]*\.[0-9]*"'
 chk apk-link-sin-sesion "$(curl -s $B/api.php?action=apkLink)" 'Sesión expirada'
+# silobolsas de prueba: se agregan marcadas y se quitan todas juntas, sin tocar las reales
+chk prueba-supervisor "$(curl -s -b $O "${J[@]}" -d '{"silos":[{"lote":3,"map":[10,10]}]}' $B/api.php?action=pruebaSilos)" 'Solo el administrador'
+N0=$(curl -s -b $A $B/api.php?action=state | grep -o '"id":"RB[0-9]*"' | wc -l)
+R=$(curl -s -b $A "${J[@]}" -d '{"silos":[{"lot":"kaa:31","lote":31,"grano":"Soja","kg":200000,"hum":12.4,"map":[10,10],"creadoEn":"2026-05-02T15:10:00Z"},{"lot":"kaa:31","lote":31,"grano":"Soja","kg":190000,"hum":13,"map":[20,10],"inicio":"2026-09-01","fin":"2026-09-03"},{"lote":999,"map":[1,1]}]}' $B/api.php?action=pruebaSilos)
+chk prueba-agrega "$R" '"grano":"Soja"[^}]*"prueba":true'
+chk prueba-cuenta "$(echo "$R" | grep -o '"prueba":true' | wc -l | tr -d ' ')" '^2$'
+R=$(curl -s -b $A "${J[@]}" -d '{"quitar":true}' $B/api.php?action=pruebaSilos)
+chk prueba-quita "$(echo "$R" | grep -c '"prueba":true')" '^0$'
+chk prueba-reales-intactas "$(echo "$R" | grep -o '"id":"RB[0-9]*"' | wc -l | tr -d ' ')" "^$(echo $N0 | tr -d ' ')$"
 code=$(curl -s -o /dev/null -w '%{http_code}' $B/api.php?action=nada); chk accion-desconocida "$code" 404
 echo "api: $pass OK, $fail fallas"; [ $fail -eq 0 ]

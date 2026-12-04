@@ -232,6 +232,25 @@ export function createStore(mode) {
       }
       return (await api('setPrio', { id, prio })).state;
     },
+    // silobolsas de prueba: se agregan marcadas (prueba: true) y se quitan todas juntas
+    async pruebaSilos({ silos = [], quitar = false } = {}, me) {
+      if (local) {
+        if (!isAdmin(me)) throw new Error('Solo el administrador puede hacer esto');
+        const d = localLoad();
+        if (quitar) d.silos = d.silos.filter(s => !s.prueba);
+        else {
+          const sig = l => ((d.georef?.kmls || []).find(k => k.id === l?.kml)?.sigla) || d.estancia?.sigla || 'RB';
+          for (const x of silos) {
+            const l = d.lots.find(q => (q.id ?? String(q.num)) === x.lot) || d.lots.find(q => q.num === x.lote); if (!l) continue;
+            const pre = sig(l) + String(l.num).padStart(2, '0');
+            const max = d.silos.filter(q => q.id.startsWith(pre)).reduce((m, q) => Math.max(m, +q.id.slice(-3) || 0), 0);
+            d.silos.push({ ...x, id: pre + String(max + 1).padStart(3, '0'), obs: '', foto: null, map2: null, origen: 'mapa', creadoPor: me.user, prueba: true });
+          }
+        }
+        localSave(d); return publicState(d);
+      }
+      return (await api('pruebaSilos', quitar ? { quitar: true } : { silos })).state;
+    },
     async bulkSilos(ids, { del = false, set = {} } = {}, me) {
       if (local) {
         if (!isAdmin(me)) throw new Error('Solo el administrador puede hacer esto');

@@ -6,7 +6,8 @@ import { fmtFecha } from './maplayers.js';
 import { areaHa, lotCorners, migrateGeoref, pointKey, isSiloLot, lotName, siloLot, estanciaNombre } from './geo.js';
 import { PhotoView, variedadesOf, variedadesFiltro, userName, PrioTag, PRIOS, prioOf, splitName, fullName, EstadoTag, estadoOf, MARCADOS, marcadoEmpresa, marcadoPropio, setMarcadoPropio } from './modals.jsx';
 import { KmlImport } from './kmlImport.jsx';
-import { buildKmlRename } from './kml.js';
+import { buildKmlRename, estancias } from './kml.js';
+import { simularSilos } from './prueba.js';
 import GlobalMap from './GlobalMap.jsx';
 import { varColor } from './colors.js';
 import { geodesicHa } from './kml.js';
@@ -739,9 +740,44 @@ export function SettingsScreen({ state, me, store, geo, gps, captureFix, theme, 
             </div>
           )}
         </Group>
+        {isAdmin && <PruebaGroup state={state} store={store} geo={geo} me={me} onState={onState} />}
         {isAdmin && mode !== 'local' && <ContactsGroup store={store} />}
       </div>
     </div>
+  );
+}
+
+/* ---------- Silobolsas de prueba: simulación sobre los lotes reales ---------- */
+function PruebaGroup({ state, store, geo, me, onState }) {
+  const toast = useToast();
+  const secs = estancias(state), [sec, setSec] = useState('all'), [busy, setBusy] = useState(false), [ask, setAsk] = useState(null);
+  const cargadas = state.silos.filter(s => s.prueba).length;
+  const plan = useMemo(() => simularSilos(state, geo, { seccion: sec, variedades: variedadesOf(state) }), [state.lots, state.georef, sec, geo]); // eslint-disable-line
+  const run = async quitar => {
+    setBusy(true); setAsk(null);
+    try {
+      onState(await store.pruebaSilos(quitar ? { quitar: true } : { silos: plan.silos }, me));
+      toast(quitar ? 'Silobolsas de prueba quitadas' : `${plan.silos.length} silobolsas de prueba agregadas`, 'ok');
+    } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+  };
+  return (
+    <Group id="prueba" icon="silo" title="Silobolsas de prueba" desc="Simula una campaña sobre tus lotes para ver el mapa, el panel y las estadísticas con datos. Cada lote lleva una sola variedad, por franjas de 3 a 6 lotes vecinos.">
+      <div className="form-grid">
+        {secs.length > 1 && <Field label="Sección"><Select value={sec} onChange={setSec} options={[{ value: 'all', label: 'Todas las secciones' }, ...secs.map(x => ({ value: x.id, label: x.nombre }))]} /></Field>}
+        <Field label="Se van a agregar"><p className="prueba-plan"><b>{fmtNum(plan.silos.length)}</b> silobolsas en <b>{plan.lotes}</b> lotes</p></Field>
+      </div>
+      <p className="muted small">Quedan marcadas como prueba: se quitan todas con un botón y las silobolsas reales no se tocan.{cargadas ? ` Hoy hay ${fmtNum(cargadas)} de prueba cargadas.` : ''}</p>
+      <div className="row wrap gap-s">
+        <Button variant="primary" icon="plus" disabled={busy || !plan.silos.length} onClick={() => setAsk('cargar')}>Agregar silobolsas de prueba</Button>
+        {cargadas > 0 && <Button variant="ghost" icon="trash" disabled={busy} onClick={() => setAsk('quitar')}>Quitar las de prueba</Button>}
+      </div>
+      {ask && (
+        <Modal title={ask === 'quitar' ? 'Quitar silobolsas de prueba' : 'Agregar silobolsas de prueba'} onClose={() => setAsk(null)}
+          footer={<><Button onClick={() => setAsk(null)}>Cancelar</Button><Button variant={ask === 'quitar' ? 'danger' : 'primary'} onClick={() => run(ask === 'quitar')}>{ask === 'quitar' ? 'Quitar' : 'Agregar'}</Button></>}>
+          <p>{ask === 'quitar' ? `Se quitan las ${fmtNum(cargadas)} silobolsas de prueba. Las reales quedan como están.` : `Se agregan ${fmtNum(plan.silos.length)} silobolsas simuladas en ${plan.lotes} lotes. Aparecen en el mapa, el panel, los informes y las estadísticas hasta que las quites.`}</p>
+        </Modal>
+      )}
+    </Group>
   );
 }
 

@@ -142,14 +142,41 @@ with sync_playwright() as p:
     pg.goto(URL + '/dashboard/silos'); pg.wait_for_selector('.silo-row'); pg.wait_for_timeout(800); shot(pg, '11-silos')
     pg.goto(URL + '/dashboard/estadisticas'); pg.wait_for_selector('.st-kpis'); pg.wait_for_timeout(1600); shot(pg, '13-estadisticas')
     pg.goto(URL + '/dashboard/lotes'); pg.wait_for_selector('.lot-card'); pg.wait_for_timeout(800); shot(pg, '12-lotes')
-    # escritorio
+    # escritorio: además de La Aurora, una «Sección X» ficticia de 24 lotes con una campaña completa simulada
+    # (las silobolsas las genera la misma app con «Silobolsas de prueba»: una variedad por lote, en franjas de lotes vecinos)
+    import math, random
+    random.seed(7)
+    d = json.loads((DAT / 'data.json').read_text()); g = d['georef']
+    RT, RAD = 6371008.8, math.pi / 180
+    kx, ky = g['s'] * RT * math.cos(g['lat0'] * RAD) * RAD, g['s'] * RT * RAD
+    to_map = lambda la, lo: [round(g['ox'] + (lo - g['lng0']) * kx, 2), round(g['oy'] - (la - g['lat0']) * ky, 2)]
+    XLA, XLO, COLS, ROWS, LW, LH = -35.9050, -60.2700, 6, 4, 1150, 1000   # 12 km al noreste, lotes de ~115 ha
+    grid = [[(XLA - r * LH * M_LAT + random.uniform(-45, 45) * M_LAT, XLO + c * LW * M_LNG + random.uniform(-60, 60) * M_LNG) for c in range(COLS + 1)] for r in range(ROWS + 1)]
+    lots_x = []
+    for r in range(ROWS):
+        for c in range(COLS):
+            q = [grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]
+            cla, clo = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
+            q = [(cla + (la - cla) * 0.975, clo + (lo - clo) * 0.975) for la, lo in q]   # calle de ~25 m entre lotes
+            poly = [to_map(la, lo) for la, lo in q]; n = r * COLS + c + 1
+            area = abs(sum(poly[i][0] * poly[(i + 1) % 4][1] - poly[(i + 1) % 4][0] * poly[i][1] for i in range(4))) / 2 / g['s'] ** 2 / 10000
+            lots_x.append({'id': f'kx:{n}', 'num': n, 'ha': round(area), 'nombre': '', 'obs': '', 'poly': poly, 'subs': [], 'label': to_map(cla, clo), 'kml': 'kx'})
+    d['lots'] += lots_x
+    g.setdefault('kmls', []).append({'id': 'kx', 'archivo': 'seccion-x.kml', 'nombre': 'Sección X', 'sigla': 'SX', 'fecha': '2026-11-02T12:00:00+00:00', 'lotes': [l['num'] for l in lots_x]})
+    (DAT / 'data.json').write_text(json.dumps(d, ensure_ascii=False))
+    XC = {'latitude': XLA - ROWS * LH * M_LAT / 2, 'longitude': XLO + COLS * LW * M_LNG / 2, 'accuracy': 4}
     d = br.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=2, permissions=['geolocation', 'notifications', 'camera'],
-                       geolocation={'latitude': start[0], 'longitude': start[1], 'accuracy': 4}, timezone_id='America/Argentina/Buenos_Aires', locale='es-AR')
+                       geolocation=XC, timezone_id='America/Argentina/Buenos_Aires', locale='es-AR')
     dp = d.new_page(); dp.goto(URL + '/login'); dp.wait_for_selector('.login-card')
     dp.fill('input[autocomplete=username]', 'rodma'); dp.fill('input[type=password]', 'rmaldonado'); dp.click('button[type=submit]'); dp.wait_for_timeout(1200)
     for t in ['Permitir todo', 'Ahora no']:
         if dp.locator(f'button:has-text("{t}")').count(): dp.click(f'button:has-text("{t}")'); break
-    dp.wait_for_selector('.satmap'); dp.wait_for_timeout(4000); dp.screenshot(path=str(OUT / '20-escritorio-inicio.png'))
+    dp.wait_for_selector('.satmap')
+    dp.goto(URL + '/dashboard/ajustes'); dp.wait_for_selector('section:has(#sg-prueba)')
+    dp.click('section:has(#sg-prueba) .select'); dp.click('.select-opt:has-text("Sección X")'); dp.wait_for_timeout(300)
+    dp.click('section:has(#sg-prueba) button:has-text("Agregar silobolsas de prueba")'); dp.wait_for_selector('.modal')
+    dp.click('.modal-foot button:has-text("Agregar")'); dp.wait_for_selector('.modal', state='detached'); dp.wait_for_timeout(800)
+    dp.goto(URL + '/dashboard/inicio'); dp.wait_for_selector('.satmap'); dp.wait_for_timeout(5000); dp.screenshot(path=str(OUT / '20-escritorio-inicio.png'))
     dp.goto(URL + '/dashboard/silos'); dp.wait_for_selector('.silo-row'); dp.wait_for_timeout(1200); dp.screenshot(path=str(OUT / '21-escritorio-silos.png'))
     dp.goto(URL + '/dashboard/estadisticas'); dp.wait_for_selector('.st-kpis'); dp.wait_for_timeout(1800); dp.screenshot(path=str(OUT / '22-escritorio-estadisticas.png'))
     br.close()

@@ -219,6 +219,15 @@ section[id]{scroll-margin-top:calc(var(--hdr) + var(--gap) - var(--pad-t,var(--p
 .browser-bar i{width:11px;height:11px;border-radius:50%;background:#BFD6BB}
 .browser-bar span{margin:0 auto;padding:4px 40px;border-radius:var(--pill);background:#fff;font-size:12px;color:var(--muted)}
 .browser img{width:100%;height:auto;aspect-ratio:1440/900}
+.browser-bar{gap:7px;padding-right:12px}
+.browser-bar .tabs{display:flex;align-self:flex-end;gap:2px;margin-left:14px}
+.browser-bar .tabs button{height:32px;padding:0 18px;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font:600 13px var(--font);cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}
+.browser-bar .tabs button:hover{color:var(--ink)}
+.browser-bar .tabs button[aria-selected=true]{background:#fff;color:var(--ink)}
+.browser-bar span{margin-left:auto;margin-right:auto}
+.views{position:relative;aspect-ratio:1440/900}
+.views img{position:absolute;inset:0;opacity:0;transition:opacity 600ms var(--ease)}
+.views img.on{opacity:1}
 .desk figcaption{margin-top:18px;font-size:14px;color:var(--muted)}
 
 /* contacto */
@@ -369,7 +378,7 @@ footer .logo svg{width:24px}
   .foot-links{display:grid;grid-template-columns:auto auto;gap:10px 32px}
   .foot-links{justify-content:flex-start}
   .cookies{flex-direction:column;align-items:stretch;left:12px;right:12px;bottom:12px}
-  .browser-bar span{padding:3px 16px}
+  .browser-bar span{display:none}.browser-bar .tabs button{padding:0 12px}
 }
 @media (max-width:400px){
   .top-in{gap:12px;padding:6px 6px 6px 14px}
@@ -486,10 +495,15 @@ footer .logo svg{width:24px}
       </div>
       <figure class="desk rv" id="desk">
         <div class="browser">
-          <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>acopia.app/dashboard/estadisticas</span></div>
-          <img src="/img/app/escritorio-estadisticas.webp" alt="Estadísticas de Acopia: stock, variedades, humedad promedio, prioridades de salida y despachos" width="1440" height="900" loading="lazy" decoding="async">
+          <div class="browser-bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <div class="tabs" role="tablist" aria-label="Pantallas del dashboard"><button type="button" role="tab" aria-selected="true" data-v="0" data-u="inicio">Inicio</button><button type="button" role="tab" aria-selected="false" data-v="1" data-u="estadisticas">Estadísticas</button></div>
+            <span aria-hidden="true">acopia.app/dashboard/inicio</span></div>
+          <div class="views">
+            <img class="on" src="/img/app/escritorio-inicio.webp" alt="Inicio de Acopia: mapa satelital de la sección con las silobolsas de cada lote, una variedad por lote, y los últimos registros" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="/img/app/escritorio-estadisticas.webp" alt="Estadísticas de Acopia: stock, variedades, humedad promedio, prioridades de salida y despachos" width="1440" height="900" loading="lazy" decoding="async">
+          </div>
         </div>
-        <figcaption>Estadísticas en la computadora: stock total, variedades, humedad promedio, prioridades de salida y despachos por mes.</figcaption>
+        <figcaption>En la computadora: el mapa de cada sección con sus silobolsas y las estadísticas de stock, variedades, humedad, prioridades de salida y despachos por mes.</figcaption>
       </figure>
     </div>
   </section>
@@ -690,6 +704,19 @@ footer .logo svg{width:24px}
         .catch(function (x) { msg.textContent = /fetch|network|JSON/i.test(x.message) ? 'No se pudo enviar. Revisá la conexión y probá de nuevo.' : x.message; btn.disabled = false; });
     });
   }
+
+  // dashboard de escritorio: Inicio y Estadísticas, alternan solos mientras se ven (hasta que la persona elige una)
+  (function () {
+  var desk = document.getElementById('desk');
+  if (desk) {
+    var tabs = desk.querySelectorAll('.tabs button'), imgs = desk.querySelectorAll('.views img'), url = desk.querySelector('.browser-bar span'), cur = 0, auto = true, timer = null;
+    var show = function (i) { cur = i; tabs.forEach(function (t, k) { t.setAttribute('aria-selected', k === i ? 'true' : 'false'); }); imgs.forEach(function (m, k) { m.classList.toggle('on', k === i); }); url.textContent = 'acopia.app/dashboard/' + tabs[i].dataset.u; };
+    tabs.forEach(function (t, k) { t.addEventListener('click', function () { auto = false; clearInterval(timer); show(k); }); });
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver(function (es) {
+      clearInterval(timer); if (es[0].isIntersecting && auto) timer = setInterval(function () { show((cur + 1) % imgs.length); }, 6000);
+    }, { threshold: .4 }).observe(desk);
+  }
+  })();
 
   // la app instalada guarda la landing para abrir sin señal
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });

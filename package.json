@@ -41,5 +41,5 @@
     "@capacitor/cli": "^7.6.11",
     "@xmldom/xmldom": "^0.8.10"
   },
-  "acopiaVersion": "2.01"
+  "acopiaVersion": "2.02"
 }

@@ -537,7 +537,7 @@ footer .logo svg{width:24px}
       <a class="logo" href="/" aria-label="Acopia, inicio"><svg viewBox="0 0 107.1 100" aria-hidden="true"><path fill="#16301F" d="__LOGO__"/></svg><b>Acopia</b></a>
       <span class="copy">Copyright © <span class="yr">2026</span> Acopia.</span>
     </div>
-    <nav class="foot-links" aria-label="Legales y contacto"><a href="/descargas/acopia.apk" download>App para Android</a><a href="/#contacto">Contacto</a><a href="/terminos">Términos y condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
+    <nav class="foot-links" aria-label="Legales y contacto"><a href="/#contacto">Contacto</a><a href="/terminos">Términos y condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a></nav>
   </div>
 </footer>
 
@@ -677,7 +677,15 @@ footer .logo svg{width:24px}
           var d = document.createElement('div'); d.className = 'sent'; d.tabIndex = -1;
           var b = document.createElement('b'); b.textContent = '¡Gracias, ' + data.nombre + '!';
           var p = document.createElement('p'); p.textContent = MODES[data.tipo].ok;
-          d.append(b, p); form.replaceChildren(d); d.focus();
+          d.append(b, p);
+          // con la demo llega el enlace para bajar la app de Android (con su número de versión)
+          if (j.apk) {
+            var a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = j.apk; a.rel = 'nofollow';
+            a.textContent = 'Descargar la app para Android ' + (j.apkVersion || '');
+            var s = document.createElement('p'); s.textContent = 'El enlace también vale 30 días: guardalo para instalarla en otros teléfonos o tablets.';
+            d.append(a, s);
+          }
+          form.replaceChildren(d); d.focus();
         })
         .catch(function (x) { msg.textContent = /fetch|network|JSON/i.test(x.message) ? 'No se pudo enviar. Revisá la conexión y probá de nuevo.' : x.message; btn.disabled = false; });
     });

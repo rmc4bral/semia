@@ -331,6 +331,8 @@ export function createStore(mode) {
       }
       return (await api('importKml', { change })).state;
     },
+    // enlace para bajar la app de Android (la APK solo se entrega a clientes)
+    async apkLink() { if (local) return { url: null }; return api('apkLink'); },
     async docNum(tipo) {
       if (local) { const d = localLoad(); d.docs = d.docs || {}; d.docs[tipo] = (d.docs[tipo] || 0) + 1; localSave(d); return { n: d.docs[tipo], state: publicState(d) }; }
       const j = await api('docNum', { tipo }); return { n: j.n, state: j.state };

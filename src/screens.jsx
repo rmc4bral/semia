@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { guardarArchivo } from './native.js';
+import { guardarArchivo, NATIVO, VERSION_TXT, abrirAfuera } from './native.js';
 import { Button, Field, TextInput, Select, Segmented, Icon, Modal, useToast, fmtKg, fmtNum, fmtDate, fmtDay, isoDay, parseNum } from './ui.jsx';
 import { NumField } from './keyboard.jsx';
 import { fmtFecha } from './maplayers.js';
@@ -386,6 +386,28 @@ function MarcadoPropio({ state }) {
 }
 
 /* ---------- Perfil: datos propios, contraseña y tema (cada usuario elige claro u oscuro) ---------- */
+// App para Android: la APK con su número de versión (solo para clientes con cuenta)
+function AppAndroid({ store }) {
+  const toast = useToast(), [busy, setBusy] = useState(false);
+  if (store?.mode === 'local') return null;
+  async function bajar() {
+    setBusy(true);
+    try {
+      const r = await store.apkLink();
+      if (!r.url) { toast('Todavía no hay una versión publicada de la app', 'info'); return; }
+      if (NATIVO) abrirAfuera(r.url); else location.href = r.url;
+    } catch (e) { toast(e.message, 'error'); } finally { setBusy(false); }
+  }
+  return (
+    <Group id="app" icon="phone" title="App para Android" desc="La app nativa usa el GPS, la cámara y las notificaciones del teléfono. Instalala encima de la anterior: no se borra nada.">
+      <div className="row wrap" style={{ justifyContent: "space-between" }}>
+        <span className="muted">{NATIVO ? `Esta app: ${VERSION_TXT}` : `Versión actual: ${VERSION_TXT}`}</span>
+        <Button icon="download" onClick={bajar} disabled={busy}>{busy ? 'Preparando…' : `Descargar ${VERSION_TXT}`}</Button>
+      </div>
+    </Group>
+  );
+}
+
 export function ProfileScreen({ me, state, store, onState, onMe, theme, setTheme, onLogout, estActual, onChangeEst, onGo }) {
   const toast = useToast();
   const isAdmin = me.rol === 'admin';
@@ -423,6 +445,7 @@ export function ProfileScreen({ me, state, store, onState, onMe, theme, setTheme
           <Field label="Tema"><Segmented value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Claro', icon: 'sun' }, { value: 'dark', label: 'Oscuro', icon: 'moon' }]} /></Field>
         </Group>
         <MarcadoPropio state={state} />
+        <AppAndroid store={store} />
         {/* el supervisor trabaja con toda la estancia: la sección se detecta sola al registrar */}
         {isAdmin && onGo && (
           <div className="set-links only-mobile">

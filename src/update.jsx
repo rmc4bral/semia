@@ -7,11 +7,12 @@ const current = (() => {
   try { return new URL(document.querySelector('script[src*="script.js"]').src).searchParams.get('v'); } catch { return null; }
 })();
 
+let verN = null; // número visible de la versión publicada (v2.01)
 async function remoteVersion() {
   // la app nativa compara sus archivos con los publicados en acopia.app
   const r = await fetch(`${NATIVO ? SERVIDOR : ''}version.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!r.ok) return null;
-  return (await r.json()).v || null;
+  const j = await r.json(); verN = j.n || null; return j.v || null;
 }
 
 export function UpdateButton() {
@@ -27,8 +28,12 @@ export function UpdateButton() {
     return () => { on = false; clearInterval(id); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', check); };
   }, []);
   if (!nueva) return null;
+  const nuevaN = verN;
   async function actualizar() {
-    if (NATIVO) { abrirAfuera(`${SERVIDOR}descargas/acopia.apk?v=${nueva}`); return; } // la app nativa se actualiza instalando la APK nueva
+    if (NATIVO) { // la app nativa se actualiza instalando la APK nueva (enlace firmado: solo clientes)
+      try { const r = await fetch(`${SERVIDOR}api.php?action=apkLink`, { credentials: 'include' }).then(x => x.json()); if (r.url) abrirAfuera(r.url); } catch { /* sin señal */ }
+      return;
+    }
     setBusy(true);
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
@@ -40,7 +45,7 @@ export function UpdateButton() {
   }
   return (
     <div className="upd" role="status" aria-live="polite">
-      <span className="upd-dot" /><span className="upd-txt">{NATIVO ? 'Nueva versión de la app' : 'Nueva versión'}</span>
+      <span className="upd-dot" /><span className="upd-txt">{NATIVO ? `Nueva versión de la app${nuevaN ? ` v${nuevaN}` : ''}` : `Nueva versión${nuevaN ? ` v${nuevaN}` : ''}`}</span>
       <button type="button" className="upd-btn" onClick={actualizar} disabled={busy}>
         <Icon name={NATIVO ? 'download' : 'rotr'} size={16} />{NATIVO ? 'Descargar' : busy ? 'Actualizando…' : 'Actualizar'}
       </button>

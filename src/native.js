@@ -7,6 +7,9 @@ export const NATIVO = Capacitor.isNativePlatform();
 // en la app nativa los datos se piden al servidor de acopia.app (los archivos de la app ya están en el teléfono)
 export const SERVIDOR = 'https://acopia.app/';
 export const API_BASE = NATIVO ? SERVIDOR : '';
+// número de versión visible (package.json → acopiaVersion), igual en la web y en la APK
+export const VERSION = typeof __ACOPIA_N__ !== 'undefined' ? __ACOPIA_N__ : '1.00'; // eslint-disable-line no-undef
+export const VERSION_TXT = `v${VERSION}`;
 
 let haptics = null;
 // vibración corta al tocar una tecla o confirmar una acción

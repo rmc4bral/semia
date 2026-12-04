@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// número de versión de la app: el mismo de la web (package.json → acopiaVersion, ej. 2.01 → versionCode 201)
+def acopiaN = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).acopiaVersion ?: '1.00'
+def acopiaCode = (acopiaN.replace('.', '') as Integer)
+
 android {
     namespace "app.acopia"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "app.acopia"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "2.0.0"
+        versionCode acopiaCode
+        versionName acopiaN
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -5,7 +5,7 @@ import { createHash } from 'crypto';
 await build({
   entryPoints: ['src/main.jsx'], bundle: true, minify: true, format: 'iife', target: 'es2020',
   outfile: 'public_html/script.js', jsx: 'automatic', loader: { '.json': 'json' },
-  define: { 'process.env.NODE_ENV': '"production"' }, legalComments: 'none',
+  define: { 'process.env.NODE_ENV': '"production"', __ACOPIA_N__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).acopiaVersion || '1.00') }, legalComments: 'none',
 });
 await build({
   entryPoints: ['src/tiff-entry.js'], bundle: true, minify: true, format: 'iife', target: 'es2020',
@@ -26,7 +26,9 @@ const leaflet = readFileSync('node_modules/leaflet/dist/leaflet.css', 'utf8');
 writeFileSync('public_html/style.css', `/* Leaflet 1.9 (BSD-2) */\n${leaflet}\n${readFileSync('src/app.css', 'utf8')}`);
 // Versión = huella de la app compilada: la app la compara con version.json para ofrecer «Actualizar»
 const v = createHash('sha256').update(readFileSync('public_html/script.js')).update(readFileSync('public_html/style.css')).digest('hex').slice(0, 10);
-writeFileSync('public_html/version.json', JSON.stringify({ v }) + '\n');
+// Número de versión para personas (v2.01): se cambia en package.json → acopiaVersion; lo usan la app, la web y la APK
+const n = JSON.parse(readFileSync('package.json', 'utf8')).acopiaVersion || '1.00';
+writeFileSync('public_html/version.json', JSON.stringify({ v, n }) + '\n');
 const idx = readFileSync('public_html/app.html', 'utf8')
   .replace(/style\.css(\?v=\w+)?"/, `style.css?v=${v}"`).replace(/script\.js(\?v=\w+)?"/, `script.js?v=${v}"`);
 writeFileSync('public_html/app.html', idx);

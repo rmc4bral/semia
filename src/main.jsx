@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NATIVO, initNativo, guardarArchivo, permisoNativo, pedirPermisosNativos, notificar } from './native.js';
+import { VERSION_TXT, NATIVO, initNativo, guardarArchivo, permisoNativo, pedirPermisosNativos, notificar } from './native.js';
 import { createRoot } from 'react-dom/client';
 import { Logo, Icon, Button, Field, TextInput, Segmented, Select, ToastProvider, useToast, fmtNum, useEnterToSave, fmtDay, isoDay } from './ui.jsx';
 import { detectMode, createStore, resolvePhoto, gpsDiag } from './store.js';
@@ -672,7 +672,7 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
             </button>
           </React.Fragment>
         ))}
-        <div className="nav-foot"><button type="button" className="nav-item" onClick={onLogout}><i className="nav-ic"><Icon name="logout" size={19} /></i><span>Salir</span></button></div>
+        <div className="nav-foot"><button type="button" className="nav-item" onClick={onLogout}><i className="nav-ic"><Icon name="logout" size={19} /></i><span>Salir</span></button><span className="nav-ver" title="Versión de Acopia">Acopia {VERSION_TXT}</span></div>
       </nav>
 
       <main className="main">

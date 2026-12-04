@@ -211,6 +211,26 @@ function checkCsrf(): void {
 }
 
 
+// ---- App para Android: descarga solo para clientes (con sesión) o quien pidió la demo (enlace firmado por 30 días) ----
+// Las APK viven en /descargas con su número de versión (acopia-v2.01.apk): no se reemplazan y esa carpeta no se puede abrir directo.
+function apkKey(): string {
+  $f = DATA_DIR . '/apk.key';
+  if (!is_file($f)) { @file_put_contents($f, bin2hex(random_bytes(32))); @chmod($f, 0600); }
+  return trim((string)@file_get_contents($f));
+}
+function apkToken(int $dias = 30): string { $exp = time() + $dias * 86400; return $exp . '.' . substr(hash_hmac('sha256', "apk|$exp", apkKey()), 0, 32); }
+function apkTokenOk(string $t): bool {
+  if (!preg_match('/^(\d{10})\.([a-f0-9]{32})$/', $t, $m) || (int)$m[1] < time()) return false;
+  return hash_equals(substr(hash_hmac('sha256', "apk|{$m[1]}", apkKey()), 0, 32), $m[2]);
+}
+function apkUltima(): ?array {
+  $mejor = null;
+  foreach (glob(__DIR__ . '/descargas/acopia-v*.apk') ?: [] as $f)
+    if (preg_match('/acopia-v(\d+)\.(\d+)\.apk$/', $f, $m) && (!$mejor || version_compare("{$m[1]}.{$m[2]}", $mejor['n'], '>'))) $mejor = ['n' => "{$m[1]}.{$m[2]}", 'f' => $f];
+  return $mejor;
+}
+function apkUrl(string $t): string { $host = preg_replace('/[^a-z0-9.\-:]/i', '', $_SERVER['HTTP_HOST'] ?? 'acopia.app') ?: 'acopia.app'; return "https://$host/api.php?action=apk&t=$t"; }
+
 // Consultas del formulario de contacto de la web: archivo aparte, fuera de la web, con bloqueo propio.
 define('CONTACT_FILE', DATA_DIR . '/contactos.json');
 const FUENTES = ['YouTube', 'Google', 'Instagram', 'Facebook', 'X', 'TikTok', 'LinkedIn', 'Otros'];
@@ -264,7 +284,7 @@ $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'POST') checkCsrf();
 // la página pública (ping, contacto) no pasa por el control de dispositivos
-if (!in_array($action, ['ping', 'contact', 'logout'], true)) deviceGate(me());
+if (!in_array($action, ['ping', 'contact', 'logout', 'apk'], true)) deviceGate(me());
 
 switch ($action) {
   case 'ping':
@@ -298,7 +318,24 @@ switch ($action) {
       @mail(implode(',', $to), '=?UTF-8?B?' . base64_encode(($f['tipo'] === 'demo' ? 'Demo de 10 días: ' : 'Consulta de ') . $f['nombre'] . ' ' . $f['apellido'] . ' · ' . $f['empresa']) . '?=', $txt,
         "From: Acopia <no-reply@$host>\r\nReply-To: " . $safe($f['email']) . "\r\nContent-Type: text/plain; charset=UTF-8");
     }
-    out(['ok' => true]);
+    // quien pide la demo recibe el enlace para bajar la app de Android (vale 30 días)
+    out(['ok' => true] + ($f['tipo'] === 'demo' && apkUltima() ? ['apk' => apkUrl(apkToken()), 'apkVersion' => 'v' . apkUltima()['n']] : []));
+  }
+
+  case 'apk': {
+    $t = (string)($_GET['t'] ?? '');
+    if (!apkTokenOk($t) && !me()) { http_response_code(403); header('Content-Type: text/html; charset=utf-8'); echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Acopia</title><body style="font:16px system-ui;padding:40px;color:#16301F;background:#DCE5D8"><h1>La app para Android es para clientes</h1><p>Pedí la demo gratuita en <a href="/#contacto">acopia.app</a> o ingresá con tu cuenta para descargarla.</p>'; exit; }
+    $u = apkUltima(); if (!$u) fail('Todavía no hay una versión publicada', 404);
+    header('Content-Type: application/vnd.android.package-archive');
+    header('Content-Disposition: attachment; filename="acopia-v' . $u['n'] . '.apk"');
+    header('Content-Length: ' . filesize($u['f'])); header('Cache-Control: private, no-store');
+    readfile($u['f']); exit;
+  }
+
+  case 'apkLink': {
+    // enlace para la app (la descarga se abre fuera de la app, sin la sesión): firmado y de corta duración
+    requireUser(); $u = apkUltima();
+    out(['ok' => true, 'url' => $u ? apkUrl(apkToken(1)) : null, 'version' => $u ? 'v' . $u['n'] : null]);
   }
 
   case 'contacts': {

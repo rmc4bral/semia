@@ -1912,3 +1912,7 @@ button.gps-chip, button.cap-acc { font: inherit; cursor: pointer; border: 0; }
 button.gps-chip:active .gps-re, button.cap-acc:active .cap-acc-re { transform: rotate(-90deg); transition: transform .2s ease-out; }
 /* equipos con poca memoria: satélite sin filtros (una sola capa) */
 .is-liviano .sat-base, .is-liviano.has-lots .sat-base, :root[data-theme='light'] .is-liviano.has-lots .sat-base { filter: none !important; }
+
+/* número de versión visible al pie del menú */
+.nav-ver { display: block; padding: 10px 14px 2px; font-size: 12px; color: var(--nav-mut, var(--muted)); opacity: .75; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) { .nav-ver { display: none; } }

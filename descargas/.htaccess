@@ -1,0 +1,3 @@
+# Las APK se descargan solo por api.php?action=apk (clientes o demo): esta carpeta no se abre directo
+Options -Indexes
+Require all denied

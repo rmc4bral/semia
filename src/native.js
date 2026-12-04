@@ -88,6 +88,8 @@ export async function initNativo() {
   document.documentElement.classList.add('is-nativo');
   try { localStorage.setItem('acopia.apk', '1'); } catch { /* */ }
   await gpsNativo().catch(() => {});
+  // actualizaciones sin APK nueva: avisar que esta versión arrancó bien (si no, la app vuelve sola a la anterior)
+  import('@capgo/capacitor-updater').then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady()).catch(() => {});
   // modelo del teléfono para Usuarios → Dispositivos
   import('@capacitor/device').then(async ({ Device }) => {
     const i = await Device.getInfo();
@@ -119,4 +121,30 @@ export async function guardarArchivo(blob, nombre) {
   const w = await Filesystem.writeFile({ path: `Acopia/${limpio}`, data: b64, directory: Directory.Documents, recursive: true });
   try { const { Share } = await import('@capacitor/share'); await Share.share({ title: limpio, files: [w.uri] }); } catch { /* cerró el menú */ }
   return 'guardado';
+}
+
+// ---- Actualización de la app nativa ----
+// La parte web (pantallas, mapas, navegación) se actualiza sola: baja el .zip publicado y se aplica al reabrir o con «Aplicar».
+// Solo cuando cambia la parte nativa (permisos, plugins) hace falta instalar una APK nueva (version.json → apk).
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+let bajando = null;
+export async function revisarNativo(remoto) {
+  if (!NATIVO || !remoto?.v) return null;
+  const { App } = await import('@capacitor/app'); const nativa = (await App.getInfo()).version;
+  if (remoto.apk && cmpVer(remoto.apk, nativa) > 0) return { tipo: 'apk', n: remoto.apk };
+  if (!remoto.zip) return null;
+  const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+  // ¿ya está bajada?
+  const { bundles } = await CapacitorUpdater.list();
+  let b = bundles.find(x => x.version === remoto.v && x.status === 'success');
+  if (!b) {
+    if (!bajando) bajando = CapacitorUpdater.download({ url: `${SERVIDOR}${remoto.zip}`, version: remoto.v, ...(remoto.sha256 ? { checksum: remoto.sha256 } : {}) }).finally(() => { bajando = null; });
+    b = await bajando;
+  }
+  await CapacitorUpdater.next({ id: b.id }); // se aplica sola al volver a abrir la app
+  return { tipo: 'lista', n: remoto.n, id: b.id };
+}
+export async function aplicarNativo(id) {
+  const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+  await CapacitorUpdater.set({ id });
 }

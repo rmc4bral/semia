@@ -410,3 +410,4 @@ export function createStore(mode) {
     resetLocal() { safeLS.del(LS_KEY); },
   };
 }
+export { api as apiCall }; // la usa el aviso de actualización (enlace de la APK con la sesión y el dispositivo)

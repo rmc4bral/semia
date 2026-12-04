@@ -574,6 +574,8 @@ with sync_playwright() as p:
         check(ord2[1] == last, f'orden de salida: bajar una posición ({ord2[:3]})')
         lab = page.eval_on_selector_all('.print-screen .pr-map .pr-id', 'es => es.map(e => e.textContent)')
         nums = page.eval_on_selector_all('.print-screen .pr-map .pr-ord text', 'es => es.map(e => e.textContent)')
+        off = page.eval_on_selector_all('.print-screen .pr-map .pr-ord', "gs => gs.map(g => { const c = g.querySelector('circle').getBoundingClientRect(), t = g.querySelector('text').getBoundingClientRect(); return Math.abs((c.top + c.height / 2) - (t.top + t.height / 2)) / c.height; })")
+        check(off and max(off) < 0.12, f'orden: el número va centrado en su círculo ({[round(x, 2) for x in off[:4]]})')
         check(last in lab and not any('. ' in t for t in lab) and nums[:2] == ['1', '2'], f'orden de salida: el número va solo en el círculo, la tarjeta lleva ID y variedad ({lab[:3]}, {nums[:3]})')
         page.click(f'.pr-mv[aria-label="Quitar {last}"]'); page.wait_for_timeout(200)
         check(page.locator('.print-screen .pr-det tbody tr').count() == len(ord0) - 1, 'orden: quitar una bolsa de la secuencia')

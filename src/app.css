@@ -1486,7 +1486,7 @@ path.sat-bag.is-sel { stroke: #fff !important; }
 .pr-mv:hover:not(:disabled) { background: var(--surface-3); }
 .pr-mv:disabled { opacity: .3; cursor: default; }
 .pr-quick .small { margin-right: 2px; }
-.pr-route { fill: none; stroke: #16301F; stroke-width: 1.6; stroke-dasharray: 6 4; opacity: .7; }
+.pr-route { fill: none; stroke: #16301F; stroke-width: 1.6; stroke-dasharray: 6 4; stroke-linejoin: round; opacity: .7; }
 .pr-ord circle { fill: #16301F; stroke: #fff; stroke-width: 1.5; }
 .pr-ord text { fill: #7DC242; font-weight: 800; font-family: var(--font); }
 .lg-ord { display: inline-grid !important; place-items: center; width: 14px !important; height: 14px !important; border-radius: 50% !important; background: #16301F; color: #7DC242; font: 800 9px/1 var(--font); font-style: normal; }

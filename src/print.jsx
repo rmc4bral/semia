@@ -1,3 +1,4 @@
+import { redCaminos, rutas } from './caminos.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { guardarArchivo, NATIVO } from './native.js';
 import { createPortal } from 'react-dom';
@@ -93,7 +94,18 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
     let north = -90;
     if (geo && lots[0]?.poly?.length) { const c = centroid(lots[0].poly), ll = geo.toLatLng(c), n = geo.toMap(ll[0] + 0.001, ll[1]); north = Math.atan2(n[1] - c[1], n[0] - c[0]) * 180 / Math.PI; }
     // recorrido de salida: une las bolsas en el orden elegido
-    const route = ordered && items.length > 1 ? items.map((g, i) => `${i ? 'L' : 'M'}${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)}`).join('') : null;
+    // por los caminos (espacios entre lotes), nunca cruzando un lote; si no hay camino, en línea recta
+    let route = null;
+    if (ordered && items.length > 1) {
+      const red = redCaminos(state.lots, geo?.metersPerUnit || 1), cen = x => (x.map2 ? [(x.map[0] + x.map2[0]) / 2, (x.map[1] + x.map2[1]) / 2] : x.map);
+      const pts = [items[0].m];
+      for (let i = 1; i < items.length; i++) {
+        const [r] = rutas(red, cen(items[i - 1].s), [cen(items[i].s)]);
+        if (r) r.path.slice(1, -1).forEach(q => pts.push(f(q)));
+        pts.push(items[i].m);
+      }
+      route = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('');
+    }
     return { lotsSvg, others, labels, scale, north, route, items };
   }, [state, geo, lots, silos, ctx, H, zoom, ordered]);
   if (!data) return <div className="pr-empty muted">Los lotes elegidos no tienen forma cargada para dibujar el mapa.</div>;
@@ -118,7 +130,7 @@ function PrintMap({ state, geo, lots, silos, ctx, H, zoom, ordered }) {
           <text x={g.box.x + 6} y={g.box.y + FONT * 2 + 5} textAnchor="start" className="pr-var" fontSize={FONT * .95}>{g.l2}</text>
         </g>
       ))}
-      {ordered && items.map((g, i) => <g key={'n' + g.s.id} className="pr-ord" transform={`translate(${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)})`}><circle r={FONT * .72} /><text textAnchor="middle" dominantBaseline="central" fontSize={FONT * .82}>{i + 1}</text></g>)}
+      {ordered && items.map((g, i) => <g key={'n' + g.s.id} className="pr-ord" transform={`translate(${g.m[0].toFixed(1)} ${g.m[1].toFixed(1)})`}><circle r={FONT * .72} /><text y={(FONT * .82 * .36).toFixed(2)} textAnchor="middle" fontSize={FONT * .82}>{i + 1}</text></g>)}
       </g>
       <g transform={`translate(${W - 40} 40)`} className="pr-north">
         <g transform={`rotate(${north + 90})`}><path d="M0 -16 L6 6 L0 2 L-6 6Z" /></g>

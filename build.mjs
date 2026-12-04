@@ -28,7 +28,6 @@ writeFileSync('public_html/style.css', `/* Leaflet 1.9 (BSD-2) */\n${leaflet}\n$
 const v = createHash('sha256').update(readFileSync('public_html/script.js')).update(readFileSync('public_html/style.css')).digest('hex').slice(0, 10);
 // Número de versión para personas (v2.01): se cambia en package.json → acopiaVersion; lo usan la app, la web y la APK
 const n = JSON.parse(readFileSync('package.json', 'utf8')).acopiaVersion || '1.00';
-writeFileSync('public_html/version.json', JSON.stringify({ v, n }) + '\n');
 const idx = readFileSync('public_html/app.html', 'utf8')
   .replace(/style\.css(\?v=\w+)?"/, `style.css?v=${v}"`).replace(/script\.js(\?v=\w+)?"/, `script.js?v=${v}"`);
 writeFileSync('public_html/app.html', idx);
@@ -90,5 +89,24 @@ writeFileSync('public_html/app.html', idx);
     const p = `public_html/${f}`; const t = readFileSync(p, 'utf8'); const n = t.replace(re, `$1?v=${iv}`);
     if (n !== t) writeFileSync(p, n);
   }
+}
+// Actualización de la app de Android sin instalar otra APK: los archivos de la app en un .zip que la app baja sola.
+// Solo hace falta una APK nueva cuando cambia la parte nativa (permisos, plugins): package.json → acopiaApkMin.
+{
+  const { zipSync } = await import('fflate');
+  const { readdirSync, statSync, rmSync, mkdirSync } = await import('fs');
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')), apk = pkg.acopiaApkMin || n;
+  const files = {}, T = new Date('2026-01-01T00:00:00Z'); // fecha fija: el mismo código da el mismo .zip
+  const add = (rel, src) => { files[rel] = [new Uint8Array(readFileSync(src)), { mtime: T }]; };
+  for (const f of ['script.js', 'style.css', 'informe.js', 'pdf.js', 'pdf.worker.js', 'tiff.js', 'favicon.svg', 'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'icon.svg'])
+    if (existsSync(`public_html/${f}`)) add(f, `public_html/${f}`);
+  const walk = (dir, skip) => readdirSync(dir).sort().forEach(x => { const p = `${dir}/${x}`; if (skip.some(r => p.startsWith(r))) return; statSync(p).isDirectory() ? walk(p, skip) : add(p.replace('public_html/', ''), p); });
+  for (const d of ['fonts', 'img']) if (existsSync(`public_html/${d}`)) walk(`public_html/${d}`, ['public_html/img/app']); // las capturas de la landing no van
+  files['index.html'] = [new TextEncoder().encode(readFileSync('public_html/app.html', 'utf8').replace(/<link rel="manifest"[^>]*>\s*/, '')), { mtime: T }];
+  const zip = zipSync(Object.fromEntries(Object.keys(files).sort().map(k => [k, files[k]])), { level: 9 });
+  rmSync('public_html/actualizacion', { recursive: true, force: true }); mkdirSync('public_html/actualizacion');
+  const nombre = `actualizacion/app-${v}.zip`; writeFileSync(`public_html/${nombre}`, zip);
+  const sum = createHash('sha256').update(zip).digest('hex');
+  writeFileSync('public_html/version.json', JSON.stringify({ v, n, apk, zip: nombre, sha256: sum }) + '\n');
 }
 console.log('build ok · versión', v);

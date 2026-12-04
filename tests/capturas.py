@@ -58,7 +58,8 @@ def registrar(pg, ctx, s, frames=False):
     (a, b) = bolsa(n, m, fila)
     ctx.set_geolocation({'latitude': a[0] - 40 * M_LAT * (1 if n <= 33 else -1), 'longitude': a[1], 'accuracy': 3}); pg.wait_for_timeout(1500)
     if frames: pg.wait_for_timeout(2500); shot(pg, '01-inicio', '.nav-add')
-    pg.click('.nav-add'); pg.wait_for_selector('.cap-lots'); pg.wait_for_timeout(900)
+    pg.click('.nav-add'); pg.wait_for_selector('.cap-lots, .cap-btn'); pg.wait_for_timeout(900)
+    if pg.locator('.cap-btn').count(): pg.click('.cap-lot-chip'); pg.wait_for_selector('.cap-lots'); pg.wait_for_timeout(400)  # la app ya detectó un lote: se elige a mano
     if frames: shot(pg, '02-lote', f'.cap-lot[aria-label="Lote {n}"]')
     pg.click(f'.cap-lot[aria-label="Lote {n}"]'); pg.wait_for_selector('.cap-btn')
     pg.click('.cap-modo button:has-text("Preciso")')  # la portada muestra cabecera y cola

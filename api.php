@@ -590,6 +590,40 @@ switch ($action) {
     out(['ok' => true, 'state' => $state]);
   }
 
+  case 'pruebaSilos': {
+    // silobolsas de prueba (simuladas en la app): se agregan marcadas y se quitan todas juntas; las reales no se tocan
+    $me = requireAdmin(); $b = body();
+    $state = withData(function (&$d) use ($b, $me) {
+      if (!empty($b['quitar'])) { $d['silos'] = array_values(array_filter($d['silos'] ?? [], fn($s) => empty($s['prueba']))); return publicState($d); }
+      $list = $b['silos'] ?? null;
+      if (!is_array($list) || !count($list)) fail('No hay lotes con número para simular silobolsas');
+      if (count($list) > 3000) fail('Demasiadas silobolsas de prueba (máximo 3000)');
+      $day = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
+      foreach ($list as $s) {
+        $li = findLotIdx($d, $s['lot'] ?? null, (int)($s['lote'] ?? 0));
+        if ($li === null || !is_int($d['lots'][$li]['num'])) continue;
+        $map = $s['map'] ?? null; if (!is_array($map) || count($map) !== 2 || num($map[0]) === null || num($map[1]) === null) continue;
+        $lotRec = $d['lots'][$li]; $prefix = siglaDeLote($d, $lotRec) . str_pad((string)$lotRec['num'], 2, '0', STR_PAD_LEFT);
+        $max = 0; foreach ($d['silos'] as $x) if (strpos($x['id'], $prefix) === 0) $max = max($max, (int)substr($x['id'], -3));
+        if ($max >= 999) continue;
+        $hum = num($s['hum'] ?? null); $kg = num($s['kg'] ?? null);
+        $creado = is_string($s['creadoEn'] ?? null) && strtotime($s['creadoEn']) ? gmdate('c', min(time(), strtotime($s['creadoEn']))) : gmdate('c');
+        $ini = $day($s['inicio'] ?? null); $fin = $day($s['fin'] ?? null); if ($ini && $fin && $fin < $ini) $fin = $ini;
+        $d['silos'][] = [
+          'id' => $prefix . str_pad((string)($max + 1), 3, '0', STR_PAD_LEFT), 'lote' => $lotRec['num'], 'lot' => lotIdOf($lotRec),
+          'kg' => $kg !== null && $kg >= 0 ? round($kg) : null, 'hum' => $hum !== null && $hum >= 0 && $hum <= 40 ? round($hum, 1) : null,
+          'prio' => prioOf($s['prio'] ?? null), 'grano' => str($s['grano'] ?? '', 30), 'obs' => '', 'foto' => null,
+          'map' => [round((float)$map[0], 2), round((float)$map[1], 2)], 't' => num($s['t'] ?? null), 'ang' => num($s['ang'] ?? null),
+          'map2' => null, 'latlng' => is_array($s['latlng'] ?? null) ? array_map('floatval', array_slice($s['latlng'], 0, 2)) : null,
+          'latlng2' => null, 'largo' => null, 'gps' => null, 'gps2' => null, 'origen' => 'mapa',
+          'creadoPor' => $me['user'], 'creadoEn' => $creado, 'prueba' => true,
+        ] + ($ini ? ['inicio' => $ini, 'fin' => $fin, 'despachoPor' => $me['user'], 'despachoEn' => $creado] : []);
+      }
+      return publicState($d);
+    }, true);
+    out(['ok' => true, 'state' => $state]);
+  }
+
   case 'deleteSilo': {
     requireAdmin(); $id = (string)(body()['id'] ?? '');
     $state = withData(function (&$d) use ($id) {

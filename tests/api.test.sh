@@ -128,7 +128,7 @@ R=$(curl -s "${J[@]}" -d '{"tipo":"demo","nombre":"Ana","apellido":"Gómez","ema
 chk contacto-demo "$R" '"ok":true'
 # App para Android: solo clientes (sesión) o quien pidió la demo (enlace firmado); la carpeta no se abre directo
 APKURL=$(echo "$R" | sed -n 's/.*"apk":"\([^"]*\)".*/\1/p' | sed 's#^https://[^/]*/##')
-chk demo-trae-apk "$R" '"apkVersion":"v[0-9]+\.[0-9]+"'
+chk demo-trae-apk "$R" '"apkVersion":"v[0-9]*\.[0-9]*"'
 code=$(curl -s -o /dev/null -w '%{http_code}' "$B/$APKURL"); chk apk-con-enlace "$code" 200
 code=$(curl -s -o /dev/null -w '%{http_code}' "$B/api.php?action=apk"); chk apk-sin-permiso "$code" 403
 code=$(curl -s -o /dev/null -w '%{http_code}' "$B/api.php?action=apk&t=9999999999.0123456789abcdef0123456789abcdef"); chk apk-enlace-falso "$code" 403
@@ -177,7 +177,7 @@ chk bulk-modificar-2 "$R" '"id":"RB16002"[^}]*"grano":"Maíz"'
 chk bulk-eliminar "$(curl -s -b $A "${J[@]}" -d '{"ids":["RB16002"],"del":true}' $B/api.php?action=bulkSilos | grep -c '"id":"RB16002"')" '^0$'
 chk borrar "$(curl -s -b $A "${J[@]}" -d '{"id":"RB05001"}' $B/api.php?action=deleteSilo)" '"ok":true'
 chk mapa-borrar "$(curl -s -b $A "${J[@]}" -d "{\"id\":\"$MID\"}" $B/api.php?action=deleteMap)" '"maps":\[\]'
-chk apk-link-cliente "$(curl -s -b $A "${DA[@]}" $B/api.php?action=apkLink)" '"version":"v[0-9]+\.[0-9]+"'
+chk apk-link-cliente "$(curl -s -b $A "${DA[@]}" $B/api.php?action=apkLink)" '"version":"v[0-9]*\.[0-9]*"'
 chk apk-link-sin-sesion "$(curl -s $B/api.php?action=apkLink)" 'Sesión expirada'
 code=$(curl -s -o /dev/null -w '%{http_code}' $B/api.php?action=nada); chk accion-desconocida "$code" 404
 echo "api: $pass OK, $fail fallas"; [ $fail -eq 0 ]

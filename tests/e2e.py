@@ -763,7 +763,7 @@ with sync_playwright() as p:
     sp.click('.nav button:has-text("Silos")'); sp.wait_for_selector('.list-card')
     sp.click('.avatar-btn'); sp.wait_for_selector('.set-page')
     heads = sp.locator('.set-group-head h3').all_inner_texts()
-    check(heads == ['Mis datos', 'Apariencia', 'Registro de silobolsas'] and sp.url.endswith('/dashboard/perfil'), f'supervisor: perfil sin «Sección de trabajo» (usa toda la estancia) {heads}')
+    check(heads == ['Mis datos', 'Apariencia', 'Registro de silobolsas', 'App para Android'] and sp.url.endswith('/dashboard/perfil'), f'supervisor: perfil sin «Sección de trabajo» (usa toda la estancia) {heads}')
     sp.click('.nav button:has-text("Inicio")'); sp.wait_for_selector('.satmap')
     # Dispositivos: el administrador ve dónde se usa la app y deshabilita / habilita el teléfono del supervisor
     sp.evaluate("() => localStorage.setItem('acopia.apk', '1')"); sp.reload(); sp.wait_for_selector('.satmap'); sp.wait_for_timeout(600)

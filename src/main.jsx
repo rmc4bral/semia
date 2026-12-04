@@ -13,6 +13,7 @@ import { cloneGeom, moveVertex, insertVertex, removeVertex, restoreLot, buildSha
 import SatMap from './SatMap.jsx';
 import { SiloModal, LotModal, EditMapModal, SiloCard, DespachoModal, prioLabel, splitName, ESTADOS, estadoOf, marcadoDe } from './modals.jsx';
 import { meters, bearing, dirName, nearestSilos, nearestOnSeg, siloLL, fmtDist, trailLength, greeting } from './nav.js';
+import { redCaminos, rutas } from './caminos.js';
 import { StatsScreen } from './stats.jsx';
 import { PrintScreen } from './print.jsx';
 import { Kpis, LotPanel, RecentPanel, SilosScreen, LotsScreen, SettingsScreen, MapsScreen, ProfileScreen, UsersScreen } from './screens.jsx';
@@ -464,19 +465,33 @@ function Shell({ store, me, state, setState, onMe, onLogout, theme, setTheme, gp
   const gpsOk = geo && 'geolocation' in navigator && gpsErr !== 'Permiso de ubicación denegado' && gpsOn;
   // datos de navegación para el mapa (y separación con las bolsas vecinas al marcar)
   const here = fix ? [fix.lat, fix.lng] : null;
+  // red de caminos (espacios entre lotes): se arma una vez por mapa, solo al navegar
+  const red = useMemo(() => (nav && geo ? redCaminos(state.lots, geo.metersPerUnit || 1) : null), [!!nav, state.lots, geo]); // eslint-disable-line
   const navData = useMemo(() => {
     if (!here || !geo) return null;
     const silosV = liveShown.silos;
     if (nav) {
-      const near = nearestSilos(here, silosV, geo, 3);
+      // distancias y recorridos por los caminos, nunca cruzando lotes; sin red, en línea recta
+      const mpu = geo.metersPerUnit || 1, P = geo.toMap(here[0], here[1]);
+      const porCamino = list => {
+        const rs = red ? rutas(red, P, list.map(x => geo.toMap(x.at[0], x.at[1]))) : [];
+        // a menos de 30 m ya se ve la bolsa: directo
+        return list.map((x, i) => (rs[i] && meters(here, x.at) > 30 ? { ...x, d: rs[i].m * mpu, path: [here, ...rs[i].path.slice(1).map(q => geo.toLatLng(q))] } : x));
+      };
+      const near = porCamino(nearestSilos(here, silosV, geo, 8)).sort((x, y) => x.d - y.d).slice(0, 3);
       let dest = null;
       const ds = nav.dest && state.silos.find(x => x.id === nav.dest), ll = ds && siloLL(ds, geo);
-      if (ll) { const at = nearestOnSeg(here, ll.a, ll.b); dest = { id: ds.id, at, d: meters(here, at), b: bearing(here, at), s: ds }; }
+      if (ll) {
+        const at = nearestOnSeg(here, ll.a, ll.b), [r] = porCamino([{ at }]);
+        // rumbo: hacia el primer punto del recorrido a más de 15 m (la próxima esquina o cruce)
+        const sig = (r.path || [here, at]).find(q => meters(here, q) > 15) || at;
+        dest = { id: ds.id, at, d: r.d ?? meters(here, at), b: bearing(here, sig), s: ds, path: r.path || null };
+      }
       return { on: true, me: here, heading: nav.heading, trail: nav.trail, follow: nav.follow, near, dest };
     }
     if (cap?.lot) return { on: false, me: here, near: nearestSilos(here, silosV, geo, 2) };
     return null;
-  }, [here?.[0], here?.[1], nav, cap?.lot, shownState, geo]); // eslint-disable-line
+  }, [here?.[0], here?.[1], nav, cap?.lot, shownState, geo, red]); // eslint-disable-line
 
   // «+»: primero se elige el lote (el GPS puede caer entre dos), después se mide la bolsa
   function onAdd(form = null) {

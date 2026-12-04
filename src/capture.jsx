@@ -60,7 +60,7 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
   })() : [];
   const sug = near[0]?.l.id || null;
   // si estás dentro de un lote (o pegado a su borde) la app lo elige sola; «cambiar» deja elegir a mano
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(false), [todos, setTodos] = useState(false);
   // mientras no empezaste a medir, el lote acompaña tu ubicación (si caminás hacia otro lote, cambia solo)
   useEffect(() => {
     if (manual || a || busy || !near[0]) return;
@@ -90,33 +90,48 @@ export function GpsCapture({ modo = 'rapido', near: vecinas = [], fix, gpsErr, l
           {!noGps && <button type="button" className={`cap-acc ${accClass(live?.acc)}`} onClick={reiniciarGps} title="Reiniciar el GPS" aria-label="Reiniciar el GPS"><Icon name="gps" size={14} />{live ? `±${fmtNum(live.acc)} m` : gpsErr || 'Buscando GPS…'}<Icon name="rotr" size={13} className="cap-acc-re" /></button>}
         </div>
         <h2 className="cap-title">¿En qué lote está la bolsa?</h2>
-        {near.length > 0 && <>
-          <span className="cap-sec">Cerca tuyo</span>
-          <div className="cap-near">
-            {near.map((n, i) => (
-              <button type="button" key={n.l.id} className={`cap-near-row ${i === 0 ? 'is-first' : ''}`} onClick={() => onLot(n.l.id)}>
-                <b className="cap-near-num">{n.l.num}</b>
-                <span className="cap-near-txt"><b>{fmtD(n.d)}</b><span>{[secDe(n.l), `${fmtNum(n.l.ha, 0)} ha`].filter(Boolean).join(' · ')}</span></span>
-                <Icon name="chev" size={18} className="cap-near-go" />
+        {near.length > 0 && (
+          // los lotes más cercanos: el tuyo al medio, los próximos a los costados
+          <div className="cap-trio">
+            {[near[1], near[0], near[2]].map((n, k) => n ? (
+              <button type="button" key={n.l.id} className={`cap-ring ${k === 1 ? 'is-cur' : ''}`} onClick={() => onLot(n.l.id)}
+                aria-label={`Lote ${n.l.num}${secDe(n.l) ? ` de ${secDe(n.l)}` : ''}, ${fmtD(n.d)}`}>
+                <b>{n.l.num}</b><span>{k === 1 ? (n.d === 0 ? 'Lote actual' : 'Más cerca') : 'Próximo'}</span>
               </button>
-            ))}
+            ) : <span key={`v${k}`} className="cap-ring is-empty" aria-hidden="true" />)}
           </div>
-        </>}
-        {lots.length ? <>
-          <span className="cap-sec">{near.length ? 'Otro lote' : noGps ? 'Lotes' : 'Lotes · esperando tu ubicación'}</span>
-          {[...new Set(all.map(l => secDe(l)))].map(sec => (
-            <div key={sec || '_'} className="cap-lots-sec">
-              {sec && <span className="cap-sec-sub">{sec}</span>}
-              <div className="cap-lots" role="radiogroup" aria-label={sec ? `Lotes de ${sec}` : 'Todos los lotes'}>
-                {all.filter(l => secDe(l) === sec).map(l => (
-                  <button type="button" key={l.id} role="radio" aria-checked="false" className={`cap-lot ${l.id === sug ? 'is-sug' : nearIds.has(l.id) ? 'is-near' : ''}`} onClick={() => onLot(l.id)} aria-label={`Lote ${l.num}${sec ? ` de ${sec}` : ''}`}>
-                    <b>{l.num}</b>
-                  </button>
-                ))}
-              </div>
+        )}
+        {lots.length ? (() => {
+          // la sección donde estás primero; «Ver más» abre el resto de los lotes y secciones
+          const secs = [...new Set(all.map(l => secDe(l)))], s0 = near[0] ? secDe(near[0].l) : secs[0];
+          const orden = [s0, ...secs.filter(x => x !== s0)], LIM = 12;
+          const vis = todos ? orden : [s0];
+          // compacta: 2 filas que incluyen el lote sugerido (la fila de arriba y la suya)
+          const ventana = list => {
+            if (todos || list.length <= LIM) return list;
+            const i = Math.max(0, list.findIndex(l => l.id === sug)), ini = Math.max(0, Math.min(list.length - LIM, Math.floor(i / 6) * 6 - 6));
+            return list.slice(ini, ini + LIM);
+          };
+          const hay = todos ? false : all.length > Math.min(LIM, all.filter(l => secDe(l) === s0).length);
+          return <>
+            {!near.length && <span className="cap-sec">{noGps ? 'Lotes' : 'Lotes · esperando tu ubicación'}</span>}
+            <div className={`cap-grid ${todos ? 'is-all' : ''}`}>
+              {vis.map(sec => (
+                <div key={sec || '_'} className="cap-lots-sec">
+                  {sec && <span className="cap-sec-sub">{sec}</span>}
+                  <div className="cap-lots" role="radiogroup" aria-label={sec ? `Lotes de ${sec}` : 'Todos los lotes'}>
+                    {ventana(all.filter(l => secDe(l) === sec)).map(l => (
+                      <button type="button" key={l.id} role="radio" aria-checked="false" className={`cap-lot ${l.id === sug ? 'is-sug' : nearIds.has(l.id) ? 'is-near' : ''}`} onClick={() => onLot(l.id)} aria-label={`Lote ${l.num}${sec ? ` de ${sec}` : ''}`}>
+                        <b>{l.num}</b>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </> : <p className="form-err"><Icon name="alert" size={16} />No hay lotes con número cargados.</p>}
+            {hay && <button type="button" className="cap-mas" onClick={() => setTodos(true)}>Ver más</button>}
+          </>;
+        })() : <p className="form-err"><Icon name="alert" size={16} />No hay lotes con número cargados.</p>}
         <div className="cap-foot"><Button variant="ghost" onClick={onCancel}>Cancelar</Button></div>
       </div>
     );

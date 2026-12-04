@@ -22,6 +22,7 @@ jobs:
       - name: El script.js versionado coincide con src/
         run: git diff --exit-code public_html/script.js public_html/style.css || (echo "Ejecutá npm run build y volvé a subir" && exit 1)
       - run: node tests/geo.test.mjs
+      - run: node tests/caminos.test.mjs
       - run: php -l public_html/api.php
       - name: Prueba de la API
         run: |

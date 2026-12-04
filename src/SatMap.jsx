@@ -241,12 +241,12 @@ export default function SatMap({ nav, onUserPan, data, silos, geo, selectedLot, 
     if (nav.trail?.length > 1) g.addLayer(L.polyline(nav.trail, { className: 'sat-trail', weight: 4, interactive: false }));
     for (const n of nav.near || []) {
       if (nav.dest && n.id === nav.dest.id) continue;
-      const ln = L.polyline([me, n.at], { className: 'sat-gap', weight: 1.5, dashArray: '4 5', interactive: false });
+      const ln = L.polyline(n.path || [me, n.at], { className: 'sat-gap', weight: 1.5, dashArray: '4 5', interactive: false });
       ln.bindTooltip(fmtD(n.d), { permanent: true, direction: 'center', className: 'sat-gap-lbl', interactive: false });
       g.addLayer(ln);
     }
     if (nav.dest) {
-      g.addLayer(L.polyline([me, nav.dest.at], { className: 'sat-route', weight: 5, interactive: false }));
+      g.addLayer(L.polyline(nav.dest.path || [me, nav.dest.at], { className: 'sat-route', weight: 5, lineJoin: 'round', interactive: false }));
       g.addLayer(L.circleMarker(nav.dest.at, { radius: 9, className: 'sat-dest', weight: 3, interactive: false }));
     }
     if (nav.on) {
